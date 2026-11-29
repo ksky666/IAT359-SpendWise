@@ -38,6 +38,7 @@ function HomeContent({ navigation, expenses = [] }) {
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("CAD");
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
   // Route names are placeholders: match these to your navigator.
   function openScreen(route) {
@@ -157,7 +158,7 @@ function HomeContent({ navigation, expenses = [] }) {
             </Pressable>
           </View>
 
-          <View style={styles.budgetCard}>
+          <View style={styles.budgetRow}>
             <Text style={styles.sectionTitle}>
               Notifications
               <Ionicons
@@ -168,11 +169,19 @@ function HomeContent({ navigation, expenses = [] }) {
             </Text>
 
             <Pressable
-              onPress={() => openScreen("Expenses")}
+              onPress={() => setNotificationsEnabled((prev) => !prev)}
               accessibilityRole="button"
               hitSlop={8}
             >
               {/* <Text style={styles.seeAll}>${monthlyBudget}</Text> */}
+              <Text style={styles.sectionTitle}>
+                {notificationsEnabled ? "On" : "Off"}
+                <Ionicons
+                  name="chevron-forward"
+                  size={24}
+                  color={colors.primary}
+                />
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -193,7 +202,8 @@ function HomeContent({ navigation, expenses = [] }) {
           <Text style={styles.sectionTitle}>Log Out</Text>
 
           <Pressable
-            onPress={() => firebase_auth.signOut()}
+            // onPress={() => firebase_auth.signOut()}
+            onPress={() => auth.signOut()}
             title="Sign Out"
             accessibilityRole="button"
             hitSlop={8}
