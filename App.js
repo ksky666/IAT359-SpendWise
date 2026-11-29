@@ -23,6 +23,7 @@ import {
 } from "./src/preferencesService";
 
 import HomeScreen from "./src/screens/HomeScreen";
+import AllExpensesScreen from "./src/screens/AllExpensesScreen";
 import AddExpenseScreen from "./src/screens/AddExpenseScreen";
 import StatisticsScreen from "./src/screens/StatisticsScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
@@ -43,6 +44,9 @@ function HomeStackScreen({ expenses }) {
     <HomeStack.Navigator screenOptions={{ headerShown: false }}>
       <HomeStack.Screen name="HomeOverview">
         {(props) => <HomeScreen {...props} expenses={expenses} />}
+      </HomeStack.Screen>
+      <HomeStack.Screen name="AllExpenses">
+        {(props) => <AllExpensesScreen {...props} expenses={expenses} />}
       </HomeStack.Screen>
 
       <HomeStack.Screen name="ExpenseDetails">

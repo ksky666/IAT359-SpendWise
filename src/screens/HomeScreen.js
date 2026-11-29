@@ -252,27 +252,13 @@ function HomeContent({ navigation, expenses = [] }) {
           <Text style={styles.sectionTitle}>Recent Expenses</Text>
 
           <Pressable
-            onPress={() => openScreen("Expenses")}
+            onPress={() => openScreen("AllExpenses")}
             accessibilityRole="button"
             hitSlop={8}
           >
             <Text style={styles.seeAll}>See All</Text>
           </Pressable>
         </View>
-
-        {/* placeholder button for temporary preview */}
-        {__DEV__ && (
-          <Pressable
-            style={styles.expenseCard}
-            onPress={() =>
-              navigation.navigate("ExpenseDetails", { preview: true })
-            }
-            accessibilityRole="button"
-          >
-            <Text style={styles.expenseName}>Preview Expense Details</Text>
-            <Ionicons name="chevron-forward" size={20} color={colors.primary} />
-          </Pressable>
-        )}
 
         {recentExpenses.length === 0 ? (
           <Text style={styles.expenseDate}>No expenses yet.</Text>
@@ -287,7 +273,7 @@ function HomeContent({ navigation, expenses = [] }) {
                 })
               }
               accessibilityRole="button"
-              accessibilityLabel={`View expense: ${expense.name}`}
+              accessibilityLabel={`View expense: ${expense.expenseName ?? expense.name}`}
             >
               <View style={styles.expenseIcon}>
                 <Ionicons
@@ -298,7 +284,9 @@ function HomeContent({ navigation, expenses = [] }) {
               </View>
 
               <View style={styles.expenseDetails}>
-                <Text style={styles.expenseName}>{expense.name}</Text>
+                <Text style={styles.expenseName}>
+                  {expense.expenseName ?? expense.name}
+                </Text>
                 <Text style={styles.expenseDate}>{expense.date}</Text>
               </View>
 
