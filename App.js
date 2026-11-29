@@ -284,7 +284,9 @@ export default function App() {
             {(props) => <AddExpenseScreen {...props} onSave={saveExpense} />}
           </Tab.Screen>
 
-          <Tab.Screen name="Stats" component={StatisticsScreen} />
+          <Tab.Screen name="Stats">
+            {(props) => <StatisticsScreen {...props} expenses={expenses} />}
+          </Tab.Screen>
 
           <Tab.Screen name="Profile" component={ProfileScreen} />
         </Tab.Navigator>
