@@ -116,6 +116,11 @@ function HomeContent({ navigation, expenses = [] }) {
 
   const [monthlyBudget, setMonthlyBudget] = useState(0);
 
+  const user = auth.currentUser;
+
+  const userName =
+    user?.displayName?.trim() || user?.email?.split("@")[0] || "there";
+
   useEffect(() => {
     const userId = auth.currentUser?.uid;
 
@@ -193,7 +198,7 @@ function HomeContent({ navigation, expenses = [] }) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.greeting}>Good Evening!</Text>
+          <Text style={styles.greeting}>Hi, {userName}!</Text>
 
           <Pressable
             onPress={openMonthPicker}
