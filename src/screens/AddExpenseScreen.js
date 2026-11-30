@@ -603,8 +603,9 @@ function AddExpenseContent({ onSave, initialExpense }) {
         onRequestClose={() => setShowCurrencyPicker(false)}
       >
         <View style={styles.modalOverlay}>
+          {/* Tap outside to close */}
           <Pressable
-            style={StyleSheet.absoluteFillObject}
+            style={styles.modalBackdrop}
             onPress={() => setShowCurrencyPicker(false)}
             accessibilityRole="button"
             accessibilityLabel="Close currency picker"
@@ -622,7 +623,9 @@ function AddExpenseContent({ onSave, initialExpense }) {
                 }}
                 style={styles.currencyOption}
                 accessibilityRole="button"
-                accessibilityState={{ selected: currency === option }}
+                accessibilityState={{
+                  selected: currency === option,
+                }}
               >
                 <Text style={styles.inputText}>{option}</Text>
 
@@ -635,6 +638,16 @@ function AddExpenseContent({ onSave, initialExpense }) {
                 )}
               </Pressable>
             ))}
+
+            {/* Cancel button */}
+            <Pressable
+              onPress={() => setShowCurrencyPicker(false)}
+              style={styles.cancelButton}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel currency selection"
+            >
+              <Text style={styles.cancelText}>Cancel</Text>
+            </Pressable>
           </View>
         </View>
       </Modal>
@@ -917,6 +930,21 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.primary,
     marginBottom: 12,
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  cancelButton: {
+    marginTop: 12,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: "#CEDDB5",
+    alignItems: "center",
+  },
+  cancelText: {
+    color: muted,
+    fontSize: 16,
+    fontWeight: "600",
   },
   currencyOption: {
     minHeight: 46,
