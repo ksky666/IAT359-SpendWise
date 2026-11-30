@@ -45,7 +45,6 @@ export async function savePreferencesToFirestore(uid, preferences) {
     {
       defaultCurrency: preferences.defaultCurrency,
       monthlyBudget: preferences.monthlyBudget,
-      notificationsEnabled: preferences.notificationsEnabled,
       setupCompleted: true,
     },
     { merge: true },
@@ -68,6 +67,5 @@ export async function loadPreferencesFromFirestore(uid) {
   return {
     defaultCurrency: data.defaultCurrency ?? "CAD",
     monthlyBudget: data.monthlyBudget ?? 0,
-    notificationsEnabled: data.notificationsEnabled ?? false,
   };
 }

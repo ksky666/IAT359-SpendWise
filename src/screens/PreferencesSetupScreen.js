@@ -54,11 +54,21 @@ export default function PreferencesSetupScreen({ onComplete }) {
   }
 
   function handleSkip() {
-    if (step === 1) setCurrency("CAD");
-    if (step === 2) setBudget("");
-    if (step === 3) setNotificationsEnabled(false);
+    setShowCurrencies(false);
 
-    handleNext();
+    if (step === 1) {
+      setCurrency("CAD");
+      setStep(2);
+    } else if (step === 2) {
+      setBudget("");
+      setStep(3);
+    } else {
+      onComplete?.({
+        defaultCurrency: currency,
+        monthlyBudget: Number(budget) || 0,
+        notificationsEnabled: false,
+      });
+    }
   }
 
   return (
@@ -174,9 +184,13 @@ export default function PreferencesSetupScreen({ onComplete }) {
                   <View style={styles.notificationText}>
                     <Text style={styles.cardTitle}>Budget Notifications</Text>
 
+                    <Text style={styles.cardTitle}>
+                      Monthly Review Reminder
+                    </Text>
+
                     <Text style={styles.cardDescription}>
-                      Get notified when you're below, near, or over your monthly
-                      budget.
+                      Get a reminder at the beginning of each month to review
+                      your previous month's spending.
                     </Text>
                   </View>
 
