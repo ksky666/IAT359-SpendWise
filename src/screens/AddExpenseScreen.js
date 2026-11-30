@@ -194,6 +194,21 @@ function AddExpenseContent({ onSave, initialExpense }) {
     }
   }
 
+  // Reset all expense form fields
+  function resetForm() {
+    setItemName("");
+    setStore("");
+    setCategory("");
+    setAmount("");
+    setCurrency("");
+    setDate(null);
+    setNote("");
+    setReceiptUri(null);
+
+    setShowCurrencyPicker(false);
+    setShowDatePicker(false);
+  }
+
   async function handleSave() {
     if (savingRef.current || !isFormValid) return;
 
@@ -277,6 +292,12 @@ function AddExpenseContent({ onSave, initialExpense }) {
       }
 
       await onSave(expense);
+
+      // Clear the form after successfully adding an expense
+      if (!isEditing) {
+        resetForm();
+      }
+
       Alert.alert("Saved", "Your expense has been saved.");
     } catch {
       Alert.alert(
