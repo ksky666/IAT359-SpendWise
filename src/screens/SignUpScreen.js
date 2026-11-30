@@ -37,7 +37,6 @@ export default function SignUpScreen() {
         email: result.user.email,
         monthlyBudget: 0,
         defaultCurrency: "CAD",
-        notificationsEnabled: false,
         setupCompleted: false,
       });
     } catch (error) {
