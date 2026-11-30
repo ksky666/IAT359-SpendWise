@@ -469,10 +469,10 @@ function AddExpenseContent({ onSave, initialExpense }) {
           {showDatePicker && (
             <View style={styles.datePickerContainer}>
               <DateTimePicker
-                // value={date}
                 value={date ?? new Date()}
                 mode="date"
                 display={Platform.OS === "ios" ? "spinner" : "default"}
+                maximumDate={new Date()}
                 onChange={handleDateChange}
                 themeVariant="light"
                 textColor={colors.primary}
