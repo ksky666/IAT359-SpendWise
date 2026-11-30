@@ -309,7 +309,18 @@ export default function App() {
           </Tab.Screen>
 
           <Tab.Screen name="Add">
-            {(props) => <AddExpenseScreen {...props} onSave={saveExpense} />}
+            {(props) => (
+              <AddExpenseScreen
+                {...props}
+                onSave={async (expense) => {
+                  await saveExpense(expense);
+
+                  props.navigation.navigate("Home", {
+                    screen: "AllExpenses",
+                  });
+                }}
+              />
+            )}
           </Tab.Screen>
 
           <Tab.Screen name="Stats">
