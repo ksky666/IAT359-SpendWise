@@ -109,6 +109,29 @@ function AddExpenseContent({ onSave, initialExpense }) {
 
   const savingRef = useRef(false);
 
+  // Required field validation
+  const normalizedAmount = amount.trim().replace(",", ".");
+  const numericAmount = Number(normalizedAmount);
+
+  const isAmountValid =
+    /^\d+(?:\.\d{1,2})?$/.test(normalizedAmount) &&
+    Number.isFinite(numericAmount) &&
+    numericAmount > 0;
+
+  const isDateValid =
+    date instanceof Date &&
+    !Number.isNaN(date.getTime()) &&
+    toDateString(date) <= toDateString(new Date());
+
+  const isFormValid =
+    itemName.trim() !== "" &&
+    categories.some((item) => item.name === category) &&
+    isAmountValid &&
+    currencies.includes(currency) &&
+    isDateValid;
+
+  const isSaveDisabled = !isFormValid || saving;
+
   async function chooseReceipt(source) {
     try {
       if (source === "camera") {
@@ -172,7 +195,7 @@ function AddExpenseContent({ onSave, initialExpense }) {
   }
 
   async function handleSave() {
-    if (savingRef.current) return;
+    if (savingRef.current || !isFormValid) return;
 
     Keyboard.dismiss();
 
@@ -206,8 +229,8 @@ function AddExpenseContent({ onSave, initialExpense }) {
       return;
     }
 
-    if (!date) {
-      Alert.alert("Missing date", "Please select a date.");
+    if (!isDateValid) {
+      Alert.alert("Invalid date", "Please select today or a past date.");
       return;
     }
 
@@ -282,6 +305,11 @@ function AddExpenseContent({ onSave, initialExpense }) {
             {isEditing ? "Edit Expense" : "Add Expense"}
           </Text>
 
+          <Text style={styles.requiredHint}>
+            Fields marked with
+            <Text style={styles.required}> *</Text> are required.
+          </Text>
+
           {/* Receipt upload and preview */}
           <View style={styles.receiptRow}>
             <Pressable
@@ -341,7 +369,9 @@ function AddExpenseContent({ onSave, initialExpense }) {
           {/* Item name and store */}
           <View style={styles.twoColumns}>
             <View style={styles.column}>
-              <Text style={styles.label}>Item name</Text>
+              <Text style={styles.label}>
+                Item name<Text style={styles.required}> *</Text>
+              </Text>
               <TextInput
                 style={styles.input}
                 value={itemName}
@@ -368,7 +398,9 @@ function AddExpenseContent({ onSave, initialExpense }) {
           </View>
 
           {/* Categories */}
-          <Text style={styles.label}>Categories</Text>
+          <Text style={styles.label}>
+            Categories<Text style={styles.required}> *</Text>
+          </Text>
 
           <View style={styles.categoryGrid}>
             {categories.map((item) => {
@@ -407,7 +439,9 @@ function AddExpenseContent({ onSave, initialExpense }) {
           </View>
 
           {/* Amount and currency */}
-          <Text style={styles.label}>Amount</Text>
+          <Text style={styles.label}>
+            Amount & Currency<Text style={styles.required}> *</Text>
+          </Text>
 
           <View style={styles.amountRow}>
             <TextInput
@@ -430,13 +464,19 @@ function AddExpenseContent({ onSave, initialExpense }) {
               accessibilityRole="button"
               accessibilityLabel={`Select currency, currently ${currency}`}
             >
-              <Text style={styles.inputText}>{currency}</Text>
+              <Text
+                style={[styles.inputText, !currency && styles.placeholderText]}
+              >
+                {currency || "Currency"}
+              </Text>
               <Ionicons name="chevron-down" size={18} color={colors.primary} />
             </Pressable>
           </View>
 
           {/* Date */}
-          <Text style={styles.label}>Date</Text>
+          <Text style={styles.label}>
+            Date<Text style={styles.required}> *</Text>
+          </Text>
 
           <Pressable
             onPress={() => {
@@ -510,20 +550,46 @@ function AddExpenseContent({ onSave, initialExpense }) {
           />
 
           {/* Save */}
+          {!isFormValid && (
+            <View style={styles.validationMessage}>
+              <Ionicons
+                name="information-circle-outline"
+                size={18}
+                color={muted}
+              />
+
+              <Text style={styles.validationText}>
+                Please complete all required fields with valid information to
+                save.
+              </Text>
+            </View>
+          )}
+
           <Pressable
             onPress={handleSave}
-            disabled={saving}
+            disabled={isSaveDisabled}
             style={({ pressed }) => [
               styles.saveButton,
-              (pressed || saving) && styles.pressed,
+              isSaveDisabled && styles.disabledButton,
+              pressed && !isSaveDisabled && styles.pressed,
             ]}
             accessibilityRole="button"
-            accessibilityState={{ disabled: saving }}
+            accessibilityState={{
+              disabled: isSaveDisabled,
+              busy: saving,
+            }}
           >
             {saving ? (
               <ActivityIndicator color={colors.white} />
             ) : (
-              <Text style={styles.saveText}>Save</Text>
+              <Text
+                style={[
+                  styles.saveText,
+                  !isFormValid && styles.disabledButtonText,
+                ]}
+              >
+                Save
+              </Text>
             )}
           </Pressable>
         </ScrollView>
@@ -605,7 +671,37 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: colors.primary,
     letterSpacing: -0.8,
-    marginBottom: 24,
+    marginBottom: 8,
+  },
+  required: {
+    color: "#B74747",
+    fontWeight: "700",
+  },
+  requiredHint: {
+    color: muted,
+    fontSize: 13,
+    marginBottom: 20,
+  },
+  placeholderText: {
+    color: muted,
+  },
+  validationMessage: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+  validationText: {
+    flex: 1,
+    color: muted,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  disabledButton: {
+    backgroundColor: "#D5D9CF",
+  },
+  disabledButtonText: {
+    color: "#92988A",
   },
   receiptRow: {
     flexDirection: "row",

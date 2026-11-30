@@ -6,11 +6,13 @@ import {
   onSnapshot,
   orderBy,
   query,
+  where,
   serverTimestamp,
   updateDoc,
 } from "firebase/firestore";
 import { auth, db } from "./firebaseConfig";
 
+// Create an expense in the top-level expenses collection.
 export async function createExpense(expense) {
   const user = auth.currentUser;
 
@@ -18,31 +20,30 @@ export async function createExpense(expense) {
     throw new Error("You must sign in before saving an expense.");
   }
 
-  const expenseRef = await addDoc(
-    collection(db, "users", user.uid, "expenses"),
-    {
-      name: expense.name,
-      store: expense.store ?? "",
-      category: expense.category,
-      amount: expense.amount,
-      currency: expense.currency,
-      date: expense.date,
-      note: expense.note ?? "",
-      amountCad:
-        expense.amountCad ??
-        (expense.currency === "CAD" ? expense.amount : null),
-      exchangeRate: expense.exchangeRate ?? null,
-      exchangeRateDate: expense.exchangeRateDate ?? null,
-      createdAt: serverTimestamp(),
-    },
-  );
+  const expenseRef = await addDoc(collection(db, "expenses"), {
+    userId: user.uid,
+    name: expense.name,
+    store: expense.store ?? "",
+    category: expense.category,
+    amount: expense.amount,
+    currency: expense.currency,
+    date: expense.date,
+    note: expense.note ?? "",
+    amountCad:
+      expense.amountCad ?? (expense.currency === "CAD" ? expense.amount : null),
+    exchangeRate: expense.exchangeRate ?? null,
+    exchangeRateDate: expense.exchangeRateDate ?? null,
+    createdAt: serverTimestamp(),
+  });
 
   return expenseRef.id;
 }
 
+// Subscribe to expenses belonging to the signed-in user.
 export function subscribeToExpenses(userId, onExpenses, onError) {
   const expensesQuery = query(
-    collection(db, "users", userId, "expenses"),
+    collection(db, "expenses"),
+    where("userId", "==", userId),
     orderBy("createdAt", "desc"),
   );
 
@@ -60,6 +61,7 @@ export function subscribeToExpenses(userId, onExpenses, onError) {
   );
 }
 
+// Get a reference to an expense document.
 function getExpenseRef(expenseId) {
   const user = auth.currentUser;
 
@@ -67,9 +69,10 @@ function getExpenseRef(expenseId) {
     throw new Error("You must sign in to manage expenses.");
   }
 
-  return doc(db, "users", user.uid, "expenses", expenseId);
+  return doc(db, "expenses", expenseId);
 }
 
+// Update an existing expense.
 export async function updateExpense(expenseId, expense) {
   await updateDoc(getExpenseRef(expenseId), {
     name: expense.name,
@@ -79,13 +82,15 @@ export async function updateExpense(expenseId, expense) {
     currency: expense.currency,
     date: expense.date,
     note: expense.note ?? "",
-    amountCad: expense.amountCad,
-    exchangeRate: expense.exchangeRate,
+    amountCad:
+      expense.amountCad ?? (expense.currency === "CAD" ? expense.amount : null),
+    exchangeRate: expense.exchangeRate ?? null,
     exchangeRateDate: expense.exchangeRateDate ?? null,
     updatedAt: serverTimestamp(),
   });
 }
 
+// Delete an existing expense.
 export async function deleteExpense(expenseId) {
   await deleteDoc(getExpenseRef(expenseId));
 }
