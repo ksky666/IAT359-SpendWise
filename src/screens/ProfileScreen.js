@@ -1,4 +1,5 @@
 // import React from "react";
+import { sendTestNotification } from "../notificationService";
 import React, { useRef, useState } from "react";
 import {
   Alert,
@@ -64,6 +65,19 @@ function HomeContent({ navigation, expenses = [] }) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        <Pressable
+          style={styles.saveButton}
+          onPress={async () => {
+            try {
+              await sendTestNotification();
+            } catch (error) {
+              console.warn(error);
+            }
+          }}
+        >
+          <Text style={styles.saveText}>Test Notification</Text>
+        </Pressable>
+
         <View style={styles.header}>
           <Text style={styles.greeting}>Profile</Text>
 

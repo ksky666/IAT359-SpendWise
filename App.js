@@ -6,6 +6,11 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 
+import {
+  updateNotificationPreference,
+  restoreMonthlyReminder,
+} from "./src/notificationService";
+
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "./src/firebaseConfig";
@@ -17,10 +22,7 @@ import {
   updateExpense,
 } from "./src/expenseService";
 
-import {
-  savePreferencesLocally,
-  savePreferencesToFirestore,
-} from "./src/preferencesService";
+import { savePreferencesToFirestore } from "./src/preferencesService";
 
 import HomeScreen from "./src/screens/HomeScreen";
 import AllExpensesScreen from "./src/screens/AllExpensesScreen";
@@ -204,6 +206,13 @@ export default function App() {
     );
   }, [userId]);
 
+  // Restore or cancel reminders when the account changes.
+  useEffect(() => {
+    restoreMonthlyReminder(userId).catch((error) => {
+      console.warn("Failed to restore notifications:", error);
+    });
+  }, [userId]);
+
   // Create an expense in Firestore.
   async function saveExpense(expense) {
     await createExpense(expense);
@@ -216,14 +225,29 @@ export default function App() {
     setSavingPreferences(true);
 
     try {
-      // Firestore is the source of truth.
+      // Save account preferences to Firestore.
       await savePreferencesToFirestore(user.uid, preferences);
 
-      // Local storage acts as a cache.
+      // Save and schedule notifications locally.
       try {
-        await savePreferencesLocally(user.uid, preferences);
-      } catch (localError) {
-        console.warn("Failed to cache preferences locally:", localError);
+        const enabled = await updateNotificationPreference(
+          user.uid,
+          preferences.notificationsEnabled,
+        );
+
+        if (preferences.notificationsEnabled && !enabled) {
+          Alert.alert(
+            "Notifications Disabled",
+            "Please allow notifications in your device settings.",
+          );
+        }
+      } catch (notificationError) {
+        console.warn("Failed to set up notifications:", notificationError);
+
+        Alert.alert(
+          "Notification Setup Failed",
+          "You can enable reminders later in your profile.",
+        );
       }
 
       setSetupCompleted(true);
