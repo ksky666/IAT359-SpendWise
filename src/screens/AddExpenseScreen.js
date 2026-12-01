@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -20,6 +20,8 @@ import * as ImagePicker from "expo-image-picker";
 import { File, Directory, Paths } from "expo-file-system";
 import { auth } from "../firebaseConfig";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { useFocusEffect } from "@react-navigation/native";
+import { loadPreferencesFromFirestore } from "../preferencesService";
 import { colors } from "../theme";
 
 import { categoryStyles } from "../ExpenseRow";
@@ -98,6 +100,8 @@ function AddExpenseContent({ onSave, initialExpense }) {
     initialExpense?.amount != null ? String(initialExpense.amount) : "",
   );
   const [currency, setCurrency] = useState(initialExpense?.currency ?? "");
+  const [defaultCurrency, setDefaultCurrency] = useState("CAD");
+  const currencyManuallySelected = useRef(false);
   const [date, setDate] = useState(() => {
     if (!initialExpense?.date) return null;
 
@@ -114,6 +118,51 @@ function AddExpenseContent({ onSave, initialExpense }) {
   const [saving, setSaving] = useState(false);
 
   const savingRef = useRef(false);
+
+  // Load the user's default currency when the screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      if (isEditing) return;
+
+      let active = true;
+
+      async function loadDefaultCurrency() {
+        try {
+          const userId = auth.currentUser?.uid;
+
+          if (!userId) return;
+
+          const preferences = await loadPreferencesFromFirestore(userId);
+
+          if (!active) return;
+
+          const preferredCurrency = currencies.includes(
+            preferences?.defaultCurrency,
+          )
+            ? preferences.defaultCurrency
+            : "CAD";
+
+          setDefaultCurrency(preferredCurrency);
+
+          if (!currencyManuallySelected.current) {
+            setCurrency(preferredCurrency);
+          }
+        } catch (error) {
+          console.error("Unable to load default currency:", error);
+
+          if (active && !currencyManuallySelected.current) {
+            setCurrency("CAD");
+          }
+        }
+      }
+
+      loadDefaultCurrency();
+
+      return () => {
+        active = false;
+      };
+    }, [isEditing]),
+  );
 
   // Required field validation
   const normalizedAmount = amount.trim().replace(",", ".");
@@ -206,7 +255,8 @@ function AddExpenseContent({ onSave, initialExpense }) {
     setStore("");
     setCategory("");
     setAmount("");
-    setCurrency("");
+    setCurrency(defaultCurrency);
+    currencyManuallySelected.current = false;
     setDate(null);
     setNote("");
     setReceiptUri(null);
@@ -666,6 +716,7 @@ function AddExpenseContent({ onSave, initialExpense }) {
               <Pressable
                 key={option}
                 onPress={() => {
+                  currencyManuallySelected.current = true;
                   setCurrency(option);
                   setShowCurrencyPicker(false);
                 }}
