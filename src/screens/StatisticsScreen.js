@@ -3,10 +3,10 @@ import { View, Text, StyleSheet, Pressable, Modal } from "react-native";
 
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
-import { getDateKey } from "../ExpenseRow";
-
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "../theme";
+
+import { getDateKey } from "../ExpenseRow";
 
 const MONTH_NAMES = [
   "January",
