@@ -1,237 +1,518 @@
-// import React from "react";
-import { sendTestNotification } from "../notificationService";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  Keyboard,
-  Image,
-  KeyboardAvoidingView,
   Text,
-  View,
-  Modal,
   TextInput,
+  View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import Svg, { Circle } from "react-native-svg";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { colors } from "../theme";
-// import { signInWithEmailAndPassword } from "firebase/auth";
-
-// import { auth } from "../firebaseConfig";
+import { signOut, updateProfile } from "firebase/auth";
+import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { auth, db } from "../firebaseConfig";
-// I am unsure which one to import? assuming it is the one with db
+import { colors } from "../theme";
 
-const ui = {
-  text: colors.primary,
-  muted: "#73796B",
-  expenseBackground: "#EAF0DE",
-  ringBackground: "#CEDDB5",
-};
+const muted = "#73796B";
+const cardBackground = "#EAF0DE";
 
 const currencies = ["CAD", "USD", "GBP", "EUR", "HKD", "TWD"];
 
-function HomeContent({ navigation, expenses = [] }) {
-  // Temporary data for UI development
-  const [monthlyBudget, setMonthlyBudget] = useState(500);
-  const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("CAD");
-  const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+// Reusable settings row
+function SettingsRow({
+  icon,
+  label,
+  value,
+  onPress,
+  danger = false,
+  disabled = false,
+}) {
+  const textColor = danger ? "#B74747" : colors.primary;
 
-  // Route names are placeholders: match these to your navigator.
-  function openScreen(route) {
-    if (navigation?.navigate) {
-      navigation.navigate(route);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.settingsRow,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Ionicons
+        name={icon}
+        size={25}
+        color={danger ? "#B74747" : colors.secondary}
+      />
+
+      <Text style={[styles.settingsLabel, { color: textColor }]}>{label}</Text>
+
+      {value !== undefined && <Text style={styles.settingsValue}>{value}</Text>}
+
+      {!danger && <Ionicons name="chevron-forward" size={20} color={muted} />}
+    </Pressable>
+  );
+}
+
+function ProfileContent() {
+  const user = auth.currentUser;
+  const userId = user?.uid;
+
+  const [userName, setUserName] = useState(
+    user?.displayName?.trim() || user?.email?.split("@")[0] || "User",
+  );
+
+  const [monthlyBudget, setMonthlyBudget] = useState(null);
+  const [defaultCurrency, setDefaultCurrency] = useState(null);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [activeModal, setActiveModal] = useState(null);
+
+  const [budgetInput, setBudgetInput] = useState("");
+  const [nameInput, setNameInput] = useState("");
+
+  // Load user preferences from Firestore
+  useEffect(() => {
+    if (!userId) {
+      setLoading(false);
       return;
     }
 
-    Alert.alert(
-      "Navigation placeholder",
-      `Connect this button to your ${route} screen.`,
+    const userRef = doc(db, "users", userId);
+
+    const unsubscribe = onSnapshot(
+      userRef,
+      (snapshot) => {
+        const data = snapshot.data();
+
+        setMonthlyBudget(data?.monthlyBudget ?? null);
+        setDefaultCurrency(data?.defaultCurrency ?? null);
+        setNotificationsEnabled(data?.notificationsEnabled ?? null);
+
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Profile loading error:", error);
+        setLoading(false);
+
+        Alert.alert("Unable to load profile", "Please try again later.");
+      },
     );
+
+    return unsubscribe;
+  }, [userId]);
+
+  // Update user preferences in Firestore
+  async function updatePreference(field, value) {
+    if (!userId || saving) return;
+
+    setSaving(true);
+
+    try {
+      await updateDoc(doc(db, "users", userId), {
+        [field]: value,
+      });
+
+      setActiveModal(null);
+    } catch (error) {
+      console.error("Preference update error:", error);
+
+      Alert.alert("Unable to save", "Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function changeBudget() {
-    Alert.alert("Input budget", "budget placeholder");
+  // Update monthly budget
+  async function handleSaveBudget() {
+    const normalized = budgetInput.trim().replace(",", ".");
+    const value = Number(normalized);
+
+    if (
+      !/^\d+(\.\d{1,2})?$/.test(normalized) ||
+      !Number.isFinite(value) ||
+      value <= 0
+    ) {
+      Alert.alert("Invalid budget", "Please enter a valid monthly budget.");
+      return;
+    }
+
+    await updatePreference("monthlyBudget", value);
+  }
+
+  // Update display name
+  async function handleSaveName() {
+    const name = nameInput.trim();
+
+    if (!name) {
+      Alert.alert("Invalid name", "Please enter your name.");
+      return;
+    }
+
+    if (!user || saving) return;
+
+    setSaving(true);
+
+    try {
+      await updateProfile(user, {
+        displayName: name,
+      });
+
+      setUserName(name);
+      setActiveModal(null);
+    } catch (error) {
+      console.error("Profile update error:", error);
+
+      Alert.alert("Unable to update profile", "Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Log out
+  function handleLogout() {
+    Alert.alert("Log out", "Are you sure you want to log out?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Log Out",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await signOut(auth);
+          } catch {
+            Alert.alert("Unable to log out", "Please try again.");
+          }
+        },
+      },
+    ]);
+  }
+
+  function closeModal() {
+    if (!saving) {
+      setActiveModal(null);
+    }
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["top"]}>
       <ScrollView
-        style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
+        {/* Page title */}
+        <Text style={styles.title}>Profile</Text>
+
+        {/* User profile card */}
         <Pressable
-          style={styles.saveButton}
-          onPress={async () => {
-            try {
-              await sendTestNotification();
-            } catch (error) {
-              console.warn(error);
-            }
+          style={({ pressed }) => [
+            styles.profileCard,
+            pressed && styles.pressed,
+          ]}
+          onPress={() => {
+            setNameInput(userName);
+            setActiveModal("profile");
           }}
+          accessibilityRole="button"
+          accessibilityLabel="Edit profile"
         >
-          <Text style={styles.saveText}>Test Notification</Text>
-        </Pressable>
-
-        <View style={styles.header}>
-          <Text style={styles.greeting}>Profile</Text>
-
-          {/* change budget button */}
-          {/* Amount and currency */}
-
-          <Text style={styles.sectionHeader}>Budget Settings</Text>
-
-          <View style={styles.amountRow}>
-            <TextInput
-              style={[styles.input, styles.amountInput]}
-              placeholder="Monthly Budget"
-              placeholderTextColor={colors.primary}
-              value={monthlyBudget}
-              onChangeText={setMonthlyBudget}
-              keyboardType="decimal-pad"
-              returnKeyType="done"
-              accessibilityLabel="Monthly amount"
-              maxLength={12}
-            />
-            {/* Currency selection */}
-            <Modal
-              visible={showCurrencyPicker}
-              transparent
-              animationType="fade"
-              onRequestClose={() => setShowCurrencyPicker(false)}
-            >
-              <View style={styles.modalOverlay}>
-                <Pressable
-                  style={StyleSheet.absoluteFillObject}
-                  onPress={() => setShowCurrencyPicker(false)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Close currency picker"
-                />
-
-                <View style={styles.modalCard} accessibilityViewIsModal>
-                  <Text style={styles.modalTitle}>Currency</Text>
-
-                  {currencies.map((option) => (
-                    <Pressable
-                      key={option}
-                      onPress={() => {
-                        setCurrency(option);
-                        setShowCurrencyPicker(false);
-                      }}
-                      style={styles.currencyOption}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: currency === option }}
-                    >
-                      <Text style={styles.inputText}>{option}</Text>
-
-                      {currency === option && (
-                        <Ionicons
-                          name="checkmark"
-                          size={23}
-                          color={colors.secondary}
-                        />
-                      )}
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            </Modal>
-
-            <Pressable
-              onPress={() => {
-                Keyboard.dismiss();
-                setShowCurrencyPicker(true);
-              }}
-              style={styles.currencyButton}
-              accessibilityRole="button"
-              accessibilityLabel={`Select currency, currently ${currency}`}
-            >
-              <Text style={styles.inputText}>{currency}</Text>
-              <Ionicons
-                name="chevron-forward"
-                size={24}
-                color={colors.primary}
-              />
-            </Pressable>
-          </View>
-          {/* section header */}
-          <View style={styles.budgetCard}>
-            <Text style={styles.sectionTitle}>Monthly Budget</Text>
-
-            <Pressable
-              onPress={() => openScreen("Expenses")}
-              accessibilityRole="button"
-              hitSlop={8}
-            >
-              <Text style={styles.seeAll}>${monthlyBudget}</Text>
-            </Pressable>
+          <View style={styles.avatar}>
+            <Ionicons name="person-outline" size={36} color={colors.primary} />
           </View>
 
-          <View style={styles.budgetRow}>
-            <Text style={styles.sectionTitle}>
-              Notifications
-              <Ionicons
-                name="chevron-forward"
-                size={24}
-                color={colors.primary}
-              />
+          <View style={styles.profileInfo}>
+            <Text style={styles.userName} numberOfLines={1}>
+              {userName}
             </Text>
 
-            <Pressable
-              onPress={() => setNotificationsEnabled((prev) => !prev)}
-              accessibilityRole="button"
-              hitSlop={8}
-            >
-              {/* <Text style={styles.seeAll}>${monthlyBudget}</Text> */}
-              <Text style={styles.sectionTitle}>
-                {notificationsEnabled ? "On" : "Off"}
-                <Ionicons
-                  name="chevron-forward"
-                  size={24}
-                  color={colors.primary}
+            <Text style={styles.userEmail} numberOfLines={1}>
+              {user?.email || "No email"}
+            </Text>
+          </View>
+
+          <Ionicons name="chevron-forward" size={22} color={muted} />
+        </Pressable>
+
+        {loading ? (
+          <ActivityIndicator
+            size="large"
+            color={colors.secondary}
+            style={styles.loading}
+          />
+        ) : (
+          <>
+            {/* Budget settings */}
+            <Text style={styles.sectionTitle}>Budget Settings</Text>
+
+            <View style={styles.section}>
+              <SettingsRow
+                icon="wallet-outline"
+                label="Monthly Budget"
+                value={
+                  monthlyBudget !== null
+                    ? `$${Number(monthlyBudget).toFixed(2)} CAD`
+                    : "Not set"
+                }
+                onPress={() => {
+                  setBudgetInput(
+                    monthlyBudget !== null ? String(monthlyBudget) : "",
+                  );
+
+                  setActiveModal("budget");
+                }}
+              />
+            </View>
+
+            {/* Preferences */}
+            <Text style={styles.sectionTitle}>Preferences</Text>
+
+            <View style={styles.section}>
+              <SettingsRow
+                icon="swap-horizontal-outline"
+                label="Default Currency"
+                value={defaultCurrency ?? "Not set"}
+                onPress={() => setActiveModal("currency")}
+              />
+
+              <SettingsRow
+                icon="notifications-outline"
+                label="Notifications"
+                value={
+                  notificationsEnabled === null
+                    ? "Not set"
+                    : notificationsEnabled
+                      ? "On"
+                      : "Off"
+                }
+                onPress={() => setActiveModal("notifications")}
+              />
+
+              <SettingsRow
+                icon="sunny-outline"
+                label="Appearance"
+                value="Light Mode"
+                onPress={() =>
+                  Alert.alert(
+                    "Appearance",
+                    "SpendWise currently uses Light Mode.",
+                  )
+                }
+              />
+            </View>
+          </>
+        )}
+
+        {/* Other settings */}
+        <View style={styles.section}>
+          <SettingsRow
+            icon="help-circle-outline"
+            label="Help & Feedback"
+            onPress={() =>
+              Alert.alert(
+                "Help & Feedback",
+                "Add expenses, track your monthly budget, and review your spending in SpendWise.",
+              )
+            }
+          />
+
+          <SettingsRow
+            icon="information-circle-outline"
+            label="About"
+            onPress={() =>
+              Alert.alert(
+                "About SpendWise",
+                "SpendWise is a personal expense tracking and budgeting app developed for IAT 359.",
+              )
+            }
+          />
+
+          <SettingsRow
+            icon="log-out-outline"
+            label="Log Out"
+            danger
+            onPress={handleLogout}
+          />
+        </View>
+      </ScrollView>
+
+      {/* Settings modal */}
+      <Modal
+        visible={activeModal !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={closeModal}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFillObject}
+            onPress={closeModal}
+          />
+
+          <View style={styles.modalCard}>
+            {/* Edit profile */}
+            {activeModal === "profile" && (
+              <>
+                <Text style={styles.modalTitle}>Edit Profile</Text>
+
+                <Text style={styles.inputLabel}>Name</Text>
+
+                <TextInput
+                  style={styles.input}
+                  value={nameInput}
+                  onChangeText={setNameInput}
+                  placeholder="Enter your name"
+                  placeholderTextColor={muted}
+                  maxLength={50}
+                  editable={!saving}
                 />
-              </Text>
+
+                <Text style={styles.inputLabel}>Email</Text>
+
+                <View style={styles.readOnlyInput}>
+                  <Text style={styles.readOnlyText}>{user?.email}</Text>
+                </View>
+
+                <Pressable
+                  style={[styles.saveButton, saving && styles.disabled]}
+                  onPress={handleSaveName}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.saveText}>Save</Text>
+                  )}
+                </Pressable>
+              </>
+            )}
+
+            {/* Monthly budget */}
+            {activeModal === "budget" && (
+              <>
+                <Text style={styles.modalTitle}>Monthly Budget</Text>
+
+                <Text style={styles.modalDescription}>
+                  Set your monthly spending limit.
+                </Text>
+
+                <Text style={styles.inputLabel}>Budget (CAD)</Text>
+
+                <TextInput
+                  style={styles.input}
+                  value={budgetInput}
+                  onChangeText={setBudgetInput}
+                  keyboardType="decimal-pad"
+                  placeholder="0.00"
+                  placeholderTextColor={muted}
+                  editable={!saving}
+                />
+
+                <Pressable
+                  style={[styles.saveButton, saving && styles.disabled]}
+                  onPress={handleSaveBudget}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.saveText}>Save</Text>
+                  )}
+                </Pressable>
+              </>
+            )}
+
+            {/* Default currency */}
+            {activeModal === "currency" && (
+              <>
+                <Text style={styles.modalTitle}>Default Currency</Text>
+
+                {currencies.map((currency) => (
+                  <Pressable
+                    key={currency}
+                    style={styles.modalOption}
+                    disabled={saving}
+                    onPress={() =>
+                      updatePreference("defaultCurrency", currency)
+                    }
+                  >
+                    <Text style={styles.optionText}>{currency}</Text>
+
+                    {defaultCurrency === currency && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={23}
+                        color={colors.secondary}
+                      />
+                    )}
+                  </Pressable>
+                ))}
+              </>
+            )}
+
+            {/* Notification preferences */}
+            {activeModal === "notifications" && (
+              <>
+                <Text style={styles.modalTitle}>Notifications</Text>
+
+                <Text style={styles.modalDescription}>
+                  Manage your notification preferences.
+                </Text>
+
+                {[true, false].map((option) => (
+                  <Pressable
+                    key={String(option)}
+                    style={styles.modalOption}
+                    disabled={saving}
+                    onPress={() =>
+                      updatePreference("notificationsEnabled", option)
+                    }
+                  >
+                    <Text style={styles.optionText}>
+                      {option ? "On" : "Off"}
+                    </Text>
+
+                    {notificationsEnabled === option && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={23}
+                        color={colors.secondary}
+                      />
+                    )}
+                  </Pressable>
+                ))}
+              </>
+            )}
+
+            {/* Cancel button */}
+            <Pressable
+              style={styles.cancelButton}
+              onPress={closeModal}
+              disabled={saving}
+            >
+              <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
           </View>
         </View>
-
-        <View style={styles.budgetCard}>
-          <Text style={styles.sectionTitle}>Preferences</Text>
-
-          <Pressable
-            onPress={() => openScreen("Expenses")}
-            accessibilityRole="button"
-            hitSlop={8}
-          >
-            <Text style={styles.seeAll}>See All</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.budgetCard}>
-          <Text style={styles.sectionTitle}>Log Out</Text>
-
-          <Pressable
-            // onPress={() => firebase_auth.signOut()}
-            onPress={() => auth.signOut()}
-            title="Sign Out"
-            accessibilityRole="button"
-            hitSlop={8}
-          ></Pressable>
-        </View>
-      </ScrollView>
+      </Modal>
     </SafeAreaView>
   );
 }
 
-export default function ProfileScreen(props) {
+export default function ProfileScreen() {
   return (
     <SafeAreaProvider>
-      <HomeContent {...props} />
+      <ProfileContent />
     </SafeAreaProvider>
   );
 }
@@ -241,203 +522,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    width: "100%",
-    maxWidth: 540,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 38,
-    paddingBottom: 24,
-  },
-  header: {
-    marginBottom: 28,
-  },
-  greeting: {
-    color: ui.text,
-    fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: -1,
-  },
-  budgetButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    marginTop: 10,
-    minHeight: 32,
-  },
-  budget: {
-    color: ui.text,
-    fontSize: 19,
-    marginRight: 10,
-  },
-  budgetCard: {
-    backgroundColor: colors.sage,
-    borderRadius: 18,
-    padding: 20,
-    marginBottom: 30,
-  },
-  budgetTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 27,
-  },
-  budgetDetails: {
-    flex: 1,
-    paddingTop: 6,
-    paddingRight: 8,
-  },
-  cardLabel: {
-    color: ui.text,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  budgetAmount: {
-    color: ui.text,
-    fontSize: 30,
-    fontWeight: "800",
-    marginTop: 12,
-    letterSpacing: -0.8,
-  },
-  budgetCurrency: {
-    fontSize: 21,
-    fontWeight: "700",
-    letterSpacing: 0,
-  },
-  // ring: {
-  //   width: 132,
-  //   height: 132,
-  //   position: "relative",
-  //   flexShrink: 0,
-  // },
-  // ringLabel: {
-  //   position: "absolute",
-  //   top: 0,
-  //   left: 0,
-  //   right: 0,
-  //   bottom: 0,
-  //   alignItems: "center",
-  //   justifyContent: "center",
-  // },
-  // percentage: {
-  //   color: ui.text,
-  //   fontSize: 29,
-  //   fontWeight: "800",
-  // },
-  progressBackground: {
-    height: 12,
-    backgroundColor: colors.white,
-    borderRadius: 6,
-    overflow: "hidden",
-  },
-  // progressFill: {
-  //   height: "100%",
-  //   backgroundColor: colors.secondary,
-  //   borderRadius: 6,
-  // },
-  budgetRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    marginTop: 12,
-  },
-  budgetCaption: {
-    color: ui.text,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  warningRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 25,
-    paddingHorizontal: 2,
-  },
-  warningText: {
-    flex: 1,
-    color: ui.text,
-    fontSize: 15,
-    fontWeight: "500",
-    lineHeight: 22,
-    marginLeft: 17,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    flex: 1,
-    color: ui.text,
-    fontSize: 21,
-    fontWeight: "800",
-    marginRight: 12,
-    letterSpacing: -0.5,
-  },
-  seeAll: {
-    color: ui.text,
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  expenseCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: ui.expenseBackground,
-    borderRadius: 17,
-    paddingHorizontal: 12,
-    paddingVertical: 15,
-    marginBottom: 12,
-  },
-  expenseIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 14,
-  },
-  expenseDetails: {
-    flex: 1,
-    marginRight: 8,
-  },
-  expenseName: {
-    color: ui.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  expenseDate: {
-    color: ui.muted,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  expenseAmounts: {
-    alignItems: "flex-end",
-    flexShrink: 1,
-  },
-  expenseAmount: {
-    color: ui.text,
-    fontSize: 16,
-    fontWeight: "700",
-    textAlign: "right",
-  },
-  convertedAmount: {
-    color: ui.muted,
-    fontSize: 13,
-    marginTop: 4,
-    textAlign: "right",
-  },
 
-  flex: {
-    flex: 1,
-  },
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
   content: {
     width: "100%",
     maxWidth: 540,
@@ -446,6 +531,7 @@ const styles = StyleSheet.create({
     paddingTop: 38,
     paddingBottom: 28,
   },
+
   title: {
     fontSize: 30,
     fontWeight: "800",
@@ -453,227 +539,192 @@ const styles = StyleSheet.create({
     letterSpacing: -0.8,
     marginBottom: 24,
   },
-  receiptRow: {
-    flexDirection: "row",
-    gap: 14,
-    marginBottom: 24,
-  },
-  uploadCard: {
-    flex: 1.2,
-    minHeight: 142,
-    backgroundColor: colors.sage,
-    borderRadius: 18,
-    padding: 18,
-    justifyContent: "center",
-  },
-  uploadText: {
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: "700",
-    lineHeight: 21,
-    marginTop: 12,
-  },
-  receiptPreview: {
-    flex: 1,
-    minHeight: 142,
-    borderRadius: 18,
-    overflow: "hidden",
-    backgroundColor: colors.primary,
-    position: "relative",
-  },
-  receiptImage: {
-    width: "100%",
-    height: "100%",
-    position: "absolute",
-  },
-  removePhoto: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.background,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptyReceipt: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 12,
-  },
-  previewText: {
-    color: ui.muted,
-    fontSize: 12,
-    textAlign: "center",
-    marginTop: 8,
-  },
-  twoColumns: {
-    flexDirection: "row",
-    gap: 16,
-    marginBottom: 20,
-  },
-  column: {
-    flex: 1,
-  },
-  label: {
-    color: colors.primary,
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: 9,
-  },
-  input: {
-    flexWrap: "wrap",
-    minHeight: 48,
-    borderRadius: 14,
-    backgroundColor: colors.sage,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.primary,
-    fontSize: 17,
-    fontWeight: "500",
-    width: "100%",
-  },
-  inputText: {
-    flexWrap: "wrap",
-    color: colors.primary,
-    fontSize: 17,
-    fontWeight: "500",
-    margin: 20,
-    // width: "100%",
-  },
-  categoryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 20,
-  },
-  categoryCard: {
-    width: "30%",
-    flexGrow: 1,
-    minHeight: 92,
-    borderRadius: 17,
-    paddingHorizontal: 4,
-    paddingVertical: 14,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "transparent",
-  },
-  selectedCategory: {
-    backgroundColor: colors.primary,
-    borderColor: colors.sage,
-  },
-  categoryText: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: "600",
-    textAlign: "center",
-    marginTop: 9,
-  },
-  selectedCategoryText: {
-    color: colors.white,
-  },
-  amountRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 20,
-    width: "100%",
-  },
-  amountInput: {
-    flex: 1,
-    flexWrap: "wrap",
-    width: "100%",
-  },
-  currencyButton: {
-    minWidth: 96,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    backgroundColor: colors.sage,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-  },
-  dateRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 20,
-  },
-  dateValue: {
-    flex: 1,
-    justifyContent: "center",
-  },
 
-  datePickerContainer: {
-    marginBottom: 20,
-    borderRadius: 16,
-    backgroundColor: colors.primary,
-    overflow: "hidden",
-  },
-  datePicker: {
-    width: "100%",
-  },
-  doneButton: {
-    padding: 14,
-    alignItems: "flex-end",
-  },
-  doneText: {
-    color: colors.primary,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  noteInput: {
-    minHeight: 64,
-    color: colors.primary,
-    fontSize: 15,
-    paddingHorizontal: 4,
-    paddingTop: 6,
-    paddingBottom: 12,
-    marginBottom: 14,
-  },
-  saveButton: {
-    minHeight: 56,
-    backgroundColor: colors.secondary,
-    borderRadius: 20,
+  profileCard: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-  },
-  saveText: {
-    color: colors.white,
-    fontSize: 20,
-    fontWeight: "700",
-  },
-  pressed: {
-    opacity: 0.65,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.35)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 28,
-  },
-  modalCard: {
-    width: "100%",
-    maxWidth: 340,
-    backgroundColor: colors.background,
+    backgroundColor: colors.sage,
     borderRadius: 20,
     padding: 20,
+    gap: 16,
+    marginBottom: 28,
   },
-  modalTitle: {
-    fontSize: 20,
+
+  avatar: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: "#CEDDB5",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  profileInfo: {
+    flex: 1,
+  },
+
+  userName: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: colors.primary,
+    marginBottom: 4,
+  },
+
+  userEmail: {
+    fontSize: 14,
+    color: muted,
+  },
+
+  sectionTitle: {
+    fontSize: 21,
     fontWeight: "700",
     color: colors.primary,
     marginBottom: 12,
+    letterSpacing: -0.3,
   },
-  currencyOption: {
-    minHeight: 46,
+
+  section: {
+    gap: 8,
+    marginBottom: 26,
+  },
+
+  settingsRow: {
     flexDirection: "row",
     alignItems: "center",
+    backgroundColor: cardBackground,
+    minHeight: 66,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    gap: 12,
+  },
+
+  settingsLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+
+  settingsValue: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: muted,
+  },
+
+  pressed: {
+    opacity: 0.75,
+  },
+
+  disabled: {
+    opacity: 0.5,
+  },
+
+  loading: {
+    marginVertical: 30,
+  },
+
+  // Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+
+  modalCard: {
+    width: "100%",
+    maxWidth: 400,
+    backgroundColor: colors.background,
+    borderRadius: 24,
+    padding: 24,
+  },
+
+  modalTitle: {
+    fontSize: 23,
+    fontWeight: "800",
+    color: colors.primary,
+    marginBottom: 16,
+  },
+
+  modalDescription: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: muted,
+    marginBottom: 20,
+  },
+
+  inputLabel: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.primary,
+    marginBottom: 8,
+  },
+
+  input: {
+    minHeight: 50,
+    borderRadius: 14,
+    backgroundColor: cardBackground,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 17,
+    color: colors.primary,
+    marginBottom: 18,
+  },
+
+  readOnlyInput: {
+    minHeight: 50,
+    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: "#E3E6DE",
+    paddingHorizontal: 16,
+    marginBottom: 18,
+  },
+
+  readOnlyText: {
+    fontSize: 15,
+    color: muted,
+  },
+
+  modalOption: {
+    minHeight: 52,
+    flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: 8,
+    alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: "#DDE3D5",
+  },
+
+  optionText: {
+    fontSize: 17,
+    fontWeight: "500",
+    color: colors.primary,
+  },
+
+  saveButton: {
+    minHeight: 52,
+    borderRadius: 16,
+    backgroundColor: colors.secondary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 6,
+  },
+
+  saveText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+
+  cancelButton: {
+    alignItems: "center",
+    paddingVertical: 14,
+    marginTop: 8,
+  },
+
+  cancelText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: muted,
   },
 });
