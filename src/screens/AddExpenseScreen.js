@@ -105,7 +105,9 @@ function AddExpenseContent({ onSave, initialExpense }) {
     return new Date(year, month - 1, day);
   });
   const [note, setNote] = useState(initialExpense?.note ?? "");
-  const [receiptUri, setReceiptUri] = useState(null);
+  const [receiptUri, setReceiptUri] = useState(
+    initialExpense?.receiptUri ?? null,
+  );
 
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);

@@ -12,16 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "../theme";
 
-function formatExpenseDate(date) {
-  const [year, month, day] = date.split("-").map(Number);
-
-  // Parse YYYY-MM-DD as a local date so the displayed day stays the same.
-  return new Date(year, month - 1, day).toLocaleDateString("en-CA", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
+import { formatExpenseDate } from "../ExpenseRow";
 
 function DetailRow({ label, value }) {
   return (
@@ -63,9 +54,15 @@ export default function ExpenseDetailsScreen({
       {
         text: "Delete",
         style: "destructive",
-        onPress: () => {
-          onDelete(expense.id);
-          navigation.goBack();
+        onPress: async () => {
+          try {
+            await onDelete(expense.id);
+            navigation.goBack();
+          } catch (error) {
+            console.error("Delete expense error:", error);
+
+            Alert.alert("Unable to delete expense", "Please try again.");
+          }
         },
       },
     ]);
@@ -94,7 +91,7 @@ export default function ExpenseDetailsScreen({
               <Image
                 source={{ uri: receiptUri }}
                 style={styles.receipt}
-                resizeMode="cover"
+                resizeMode="contain"
                 accessible
                 accessibilityLabel="Expense receipt"
               />
