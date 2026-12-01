@@ -1,13 +1,17 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View, Image, Modal } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { colors } from "./theme";
+import { useTheme } from "./ThemeContext";
 
-const ui = {
-  text: colors.primary,
-  muted: "#73796B",
-  border: "#DDE3D5",
-};
+// Theme-based UI colors
+function createUI(colors, isDark) {
+  return {
+    text: colors.primary,
+    muted: isDark ? "#AAB8AC" : "#73796B",
+    border: isDark ? "#35483D" : "#DDE3D5",
+    receiptBackground: isDark ? "#293D32" : "#EAE8E1",
+  };
+}
 
 // Shared category icons and colours
 export const categoryStyles = {
@@ -98,10 +102,17 @@ export function formatExpenseDate(date) {
 
 // Shared date section title
 export function ExpenseDateHeader({ date }) {
+  const { colors, isDark } = useTheme();
+  const styles = createStyles(colors, isDark);
+
   return <Text style={styles.dateHeader}>{formatExpenseDate(date)}</Text>;
 }
 
 export default function ExpenseRow({ expense, onPress, showReceipt = false }) {
+  const { colors, isDark } = useTheme();
+  const ui = createUI(colors, isDark);
+  const styles = createStyles(colors, isDark);
+
   const [receiptVisible, setReceiptVisible] = useState(false);
   const [failedUri, setFailedUri] = useState(null);
 
@@ -224,7 +235,7 @@ export default function ExpenseRow({ expense, onPress, showReceipt = false }) {
                 accessibilityLabel="Close"
                 hitSlop={10}
               >
-                <Ionicons name="close" size={28} color={colors.white} />
+                <Ionicons name="close" size={28} color="#FFFFFF" />
               </Pressable>
             </View>
 
@@ -246,154 +257,159 @@ export default function ExpenseRow({ expense, onPress, showReceipt = false }) {
   );
 }
 
-const styles = StyleSheet.create({
-  dateHeader: {
-    color: ui.muted,
-    fontSize: 15,
-    fontWeight: "600",
-    marginTop: 18,
-    marginBottom: 4,
-  },
+// Create styles based on the current appearance
+function createStyles(colors, isDark) {
+  const ui = createUI(colors, isDark);
 
-  expenseContainer: {
-    borderBottomWidth: 1,
-    borderBottomColor: ui.border,
-  },
+  return StyleSheet.create({
+    dateHeader: {
+      color: ui.muted,
+      fontSize: 15,
+      fontWeight: "600",
+      marginTop: 18,
+      marginBottom: 4,
+    },
 
-  expenseCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 18,
-  },
+    expenseContainer: {
+      borderBottomWidth: 1,
+      borderBottomColor: ui.border,
+    },
 
-  expenseIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 14,
-  },
+    expenseCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 18,
+    },
 
-  expenseDetails: {
-    flex: 1,
-    marginRight: 8,
-  },
+    expenseIcon: {
+      width: 52,
+      height: 52,
+      borderRadius: 15,
+      alignItems: "center",
+      justifyContent: "center",
+      marginRight: 14,
+    },
 
-  expenseName: {
-    color: ui.text,
-    fontSize: 17,
-    fontWeight: "700",
-  },
+    expenseDetails: {
+      flex: 1,
+      marginRight: 8,
+    },
 
-  expenseCategory: {
-    color: ui.muted,
-    fontSize: 14,
-    marginTop: 5,
-  },
+    expenseName: {
+      color: ui.text,
+      fontSize: 17,
+      fontWeight: "700",
+    },
 
-  expenseAmounts: {
-    alignItems: "flex-end",
-    flexShrink: 1,
-  },
+    expenseCategory: {
+      color: ui.muted,
+      fontSize: 14,
+      marginTop: 5,
+    },
 
-  expenseAmount: {
-    color: ui.text,
-    fontSize: 17,
-    fontWeight: "600",
-    textAlign: "right",
-  },
+    expenseAmounts: {
+      alignItems: "flex-end",
+      flexShrink: 1,
+    },
 
-  convertedAmount: {
-    color: ui.muted,
-    fontSize: 12,
-    marginTop: 4,
-    textAlign: "right",
-  },
+    expenseAmount: {
+      color: ui.text,
+      fontSize: 17,
+      fontWeight: "600",
+      textAlign: "right",
+    },
 
-  expenseArrow: {
-    marginLeft: 10,
-  },
+    convertedAmount: {
+      color: ui.muted,
+      fontSize: 12,
+      marginTop: 4,
+      textAlign: "right",
+    },
 
-  pressed: {
-    opacity: 0.65,
-  },
+    expenseArrow: {
+      marginLeft: 10,
+    },
 
-  receiptRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginLeft: 66,
-    marginBottom: 18,
-    gap: 12,
-  },
+    pressed: {
+      opacity: 0.65,
+    },
 
-  receiptThumbnail: {
-    width: 72,
-    height: 88,
-    borderRadius: 10,
-    backgroundColor: "#EAE8E1",
-  },
+    receiptRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginLeft: 66,
+      marginBottom: 18,
+      gap: 12,
+    },
 
-  receiptInfo: {
-    flex: 1,
-  },
+    receiptThumbnail: {
+      width: 72,
+      height: 88,
+      borderRadius: 10,
+      backgroundColor: ui.receiptBackground,
+    },
 
-  receiptTitle: {
-    color: colors.primary,
-    fontSize: 14,
-    fontWeight: "600",
-  },
+    receiptInfo: {
+      flex: 1,
+    },
 
-  receiptSubtitle: {
-    color: ui.muted,
-    fontSize: 12,
-    marginTop: 4,
-  },
+    receiptTitle: {
+      color: colors.primary,
+      fontSize: 14,
+      fontWeight: "600",
+    },
 
-  receiptOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.85)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
+    receiptSubtitle: {
+      color: ui.muted,
+      fontSize: 12,
+      marginTop: 4,
+    },
 
-  receiptModal: {
-    width: "100%",
-    maxWidth: 540,
-  },
+    receiptOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0, 0, 0, 0.85)",
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+    },
 
-  receiptModalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 20,
-  },
+    receiptModal: {
+      width: "100%",
+      maxWidth: 540,
+    },
 
-  receiptModalTitle: {
-    color: colors.white,
-    fontSize: 22,
-    fontWeight: "700",
-  },
+    receiptModalHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 20,
+    },
 
-  fullReceiptImage: {
-    width: "100%",
-    height: 420,
-    borderRadius: 12,
-  },
+    receiptModalTitle: {
+      color: "#FFFFFF",
+      fontSize: 22,
+      fontWeight: "700",
+    },
 
-  receiptModalName: {
-    color: colors.white,
-    fontSize: 18,
-    fontWeight: "600",
-    textAlign: "center",
-    marginTop: 20,
-  },
+    fullReceiptImage: {
+      width: "100%",
+      height: 420,
+      borderRadius: 12,
+    },
 
-  receiptModalDate: {
-    color: "#CCCCCC",
-    fontSize: 14,
-    textAlign: "center",
-    marginTop: 6,
-  },
-});
+    receiptModalName: {
+      color: "#FFFFFF",
+      fontSize: 18,
+      fontWeight: "600",
+      textAlign: "center",
+      marginTop: 20,
+    },
+
+    receiptModalDate: {
+      color: "#CCCCCC",
+      fontSize: 14,
+      textAlign: "center",
+      marginTop: 6,
+    },
+  });
+}

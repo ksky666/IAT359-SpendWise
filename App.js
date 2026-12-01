@@ -2,7 +2,13 @@ import React, { useEffect, useState } from "react";
 import { ActivityIndicator, View, Alert, Text, Button } from "react-native";
 
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { NavigationContainer } from "@react-navigation/native";
+import {
+  NavigationContainer,
+  DefaultTheme,
+  DarkTheme,
+} from "@react-navigation/native";
+import { ThemeProvider, useTheme } from "./src/ThemeContext";
+import { StatusBar } from "expo-status-bar";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -119,6 +125,16 @@ function AuthStackScreen() {
 }
 
 export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
+function AppContent() {
+  const { colors, isDark } = useTheme();
+
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -264,6 +280,7 @@ export default function App() {
   }
 
   // Wait for authentication and preferences verification.
+  // Wait for authentication and preferences verification.
   if (authLoading) {
     return (
       <View
@@ -271,15 +288,30 @@ export default function App() {
           flex: 1,
           justifyContent: "center",
           alignItems: "center",
+          backgroundColor: colors.background,
         }}
       >
-        <ActivityIndicator size="large" color="#333333" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer
+      theme={{
+        ...(isDark ? DarkTheme : DefaultTheme),
+        colors: {
+          ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
+          primary: colors.secondary,
+          background: colors.background,
+          card: colors.tabBar,
+          text: colors.primary,
+          border: colors.border,
+          notification: colors.error,
+        },
+      }}
+    >
+      <StatusBar style={isDark ? "light" : "dark"} />
       {!user ? (
         <AuthStackScreen />
       ) : !setupCompleted ? (
@@ -288,8 +320,13 @@ export default function App() {
         <Tab.Navigator
           screenOptions={({ route }) => ({
             headerShown: false,
-            tabBarActiveTintColor: "#333333",
-            tabBarInactiveTintColor: "#999999",
+            tabBarActiveTintColor: colors.primary,
+            tabBarInactiveTintColor: colors.muted,
+
+            tabBarStyle: {
+              backgroundColor: colors.tabBar,
+              borderTopColor: colors.border,
+            },
             tabBarIcon: ({ color, size }) => {
               const icons = {
                 Home: "home-outline",

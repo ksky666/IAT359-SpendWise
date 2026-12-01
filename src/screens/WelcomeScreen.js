@@ -1,15 +1,13 @@
 import React from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-} from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 
-import { colors } from "../theme";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTheme } from "../ThemeContext";
 
 export default function WelcomeScreen({ navigation }) {
+  const { colors, isDark } = useTheme();
+  const styles = createStyles(colors, isDark);
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
@@ -48,76 +46,79 @@ export default function WelcomeScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+// Create styles based on the current appearance
+function createStyles(colors, isDark) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  content: {
-    flex: 1,
-    justifyContent: "space-between",
-    paddingHorizontal: 28,
-    paddingTop: 125,
-    paddingBottom: 18,
-  },
+    content: {
+      flex: 1,
+      justifyContent: "space-between",
+      paddingHorizontal: 28,
+      paddingTop: 125,
+      paddingBottom: 18,
+    },
 
-  introduction: {
-    alignItems: "flex-start",
-  },
+    introduction: {
+      alignItems: "flex-start",
+    },
 
-  title: {
-    fontSize: 34,
-    fontWeight: "700",
-    color: colors.primary,
-    lineHeight: 40,
-  },
+    title: {
+      fontSize: 34,
+      fontWeight: "700",
+      color: colors.primary,
+      lineHeight: 40,
+    },
 
-  subtitle: {
-    fontSize: 18,
-    color: colors.primary,
-    marginTop: 26,
-  },
+    subtitle: {
+      fontSize: 18,
+      color: colors.primary,
+      marginTop: 26,
+    },
 
-  bottom: {
-    width: "100%",
-  },
+    bottom: {
+      width: "100%",
+    },
 
-  button: {
-    borderRadius: 10,
-    height: 48,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 16,
-  },
+    button: {
+      borderRadius: 10,
+      height: 48,
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 16,
+    },
 
-  signUpButton: {
-    backgroundColor: colors.primary,
-  },
+    signUpButton: {
+      backgroundColor: isDark ? "#83B78B" : colors.primary,
+    },
 
-  loginButton: {
-    backgroundColor: colors.sage,
-  },
+    loginButton: {
+      backgroundColor: colors.sage,
+    },
 
-  signUpButtonText: {
-    fontSize: 17,
-    fontWeight: "600",
-    color: colors.white,
-  },
+    signUpButtonText: {
+      fontSize: 17,
+      fontWeight: "600",
+      color: isDark ? "#15392B" : colors.white,
+    },
 
-  loginButtonText: {
-    fontSize: 17,
-    fontWeight: "600",
-    color: colors.primary,
-  },
+    loginButtonText: {
+      fontSize: 17,
+      fontWeight: "600",
+      color: colors.primary,
+    },
 
-  footer: {
-    alignItems: "center",
-    marginTop: 65,
-  },
+    footer: {
+      alignItems: "center",
+      marginTop: 65,
+    },
 
-  slogan: {
-    fontSize: 16,
-    color: colors.primary,
-  },
-});
+    slogan: {
+      fontSize: 16,
+      color: colors.primary,
+    },
+  });
+}

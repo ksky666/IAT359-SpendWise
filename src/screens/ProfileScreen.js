@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -15,7 +16,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { signOut, updateProfile } from "firebase/auth";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { auth, db } from "../firebaseConfig";
-import { colors } from "../theme";
+import { useTheme } from "../ThemeContext";
 
 import {
   loadNotificationPreference,
@@ -23,8 +24,9 @@ import {
   sendTestNotification,
 } from "../notificationService";
 
-const muted = "#73796B";
-const cardBackground = "#EAF0DE";
+import * as ImagePicker from "expo-image-picker";
+
+import { loadProfilePhoto, saveProfilePhoto } from "../profilePhotoService";
 
 const currencies = ["CAD", "USD", "GBP", "EUR", "HKD", "TWD"];
 
@@ -37,7 +39,11 @@ function SettingsRow({
   danger = false,
   disabled = false,
 }) {
-  const textColor = danger ? "#B74747" : colors.primary;
+  const { colors, isDark } = useTheme();
+  const styles = createStyles(colors, isDark);
+  const muted = isDark ? "#AAB8AC" : "#73796B";
+
+  const textColor = danger ? colors.error : colors.primary;
 
   return (
     <Pressable
@@ -67,6 +73,10 @@ function SettingsRow({
 }
 
 function ProfileContent() {
+  const { colors, isDark, changeTheme } = useTheme();
+  const styles = createStyles(colors, isDark);
+  const muted = isDark ? "#AAB8AC" : "#73796B";
+
   const user = auth.currentUser;
   const userId = user?.uid;
 
@@ -85,6 +95,9 @@ function ProfileContent() {
   const [budgetInput, setBudgetInput] = useState("");
   const [nameInput, setNameInput] = useState("");
 
+  const [profilePhoto, setProfilePhoto] = useState(null);
+  const [photoLoading, setPhotoLoading] = useState(false);
+
   // Load user preferences from Firestore
   useEffect(() => {
     if (!userId) {
@@ -99,8 +112,6 @@ function ProfileContent() {
       (snapshot) => {
         const data = snapshot.data();
 
-        setMonthlyBudget(data?.monthlyBudget ?? null);
-        setDefaultCurrency(data?.defaultCurrency ?? null);
         setMonthlyBudget(data?.monthlyBudget ?? null);
         setDefaultCurrency(data?.defaultCurrency ?? null);
 
@@ -131,6 +142,29 @@ function ProfileContent() {
       })
       .catch((error) => {
         console.error("Notification loading error:", error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  // Load the saved profile photo.
+  useEffect(() => {
+    let active = true;
+
+    setProfilePhoto(null);
+
+    if (!userId) return;
+
+    loadProfilePhoto(userId)
+      .then((uri) => {
+        if (active) {
+          setProfilePhoto(uri);
+        }
+      })
+      .catch((error) => {
+        console.error("Profile photo loading error:", error);
       });
 
     return () => {
@@ -232,6 +266,70 @@ function ProfileContent() {
     }
   }
 
+  // Select a profile photo using the camera or gallery.
+  async function chooseProfilePhoto(source) {
+    if (!userId || photoLoading) return;
+
+    setPhotoLoading(true);
+
+    try {
+      if (source === "camera") {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+
+        if (!permission.granted) {
+          Alert.alert(
+            "Camera permission required",
+            "Please allow camera access in your device settings.",
+          );
+
+          return;
+        }
+      }
+
+      const options = {
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      };
+
+      const result =
+        source === "camera"
+          ? await ImagePicker.launchCameraAsync(options)
+          : await ImagePicker.launchImageLibraryAsync(options);
+
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        const savedUri = await saveProfilePhoto(userId, result.assets[0].uri);
+
+        setProfilePhoto(savedUri);
+      }
+    } catch (error) {
+      console.error("Profile photo error:", error);
+
+      Alert.alert("Unable to update profile photo", "Please try again.");
+    } finally {
+      setPhotoLoading(false);
+    }
+  }
+
+  // Open profile photo options.
+  function openProfilePhotoOptions() {
+    Alert.alert("Change Profile Photo", "Choose a photo source.", [
+      {
+        text: "Take photo",
+        onPress: () => chooseProfilePhoto("camera"),
+      },
+      {
+        text: "Choose from gallery",
+        onPress: () => chooseProfilePhoto("gallery"),
+      },
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+    ]);
+  }
+
   // Send a test notification for demonstration
   async function handleTestNotification() {
     try {
@@ -307,7 +405,19 @@ function ProfileContent() {
           accessibilityLabel="Edit profile"
         >
           <View style={styles.avatar}>
-            <Ionicons name="person-outline" size={36} color={colors.primary} />
+            {profilePhoto ? (
+              <Image
+                source={{ uri: profilePhoto }}
+                style={styles.avatarImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <Ionicons
+                name="person-outline"
+                size={36}
+                color={colors.primary}
+              />
+            )}
           </View>
 
           <View style={styles.profileInfo}>
@@ -378,15 +488,10 @@ function ProfileContent() {
               />
 
               <SettingsRow
-                icon="sunny-outline"
+                icon={isDark ? "moon-outline" : "sunny-outline"}
                 label="Appearance"
-                value="Light Mode"
-                onPress={() =>
-                  Alert.alert(
-                    "Appearance",
-                    "SpendWise currently uses Light Mode.",
-                  )
-                }
+                value={isDark ? "Dark Mode" : "Light Mode"}
+                onPress={() => setActiveModal("appearance")}
               />
             </View>
           </>
@@ -394,17 +499,6 @@ function ProfileContent() {
 
         {/* Other settings */}
         <View style={styles.section}>
-          <SettingsRow
-            icon="help-circle-outline"
-            label="Help & Feedback"
-            onPress={() =>
-              Alert.alert(
-                "Help & Feedback",
-                "Add expenses, track your monthly budget, and review your spending in SpendWise.",
-              )
-            }
-          />
-
           <SettingsRow
             icon="information-circle-outline"
             label="About"
@@ -458,6 +552,39 @@ function ProfileContent() {
             {activeModal === "profile" && (
               <>
                 <Text style={styles.modalTitle}>Edit Profile</Text>
+
+                <View style={styles.editPhotoContainer}>
+                  <Pressable
+                    style={styles.editAvatar}
+                    onPress={openProfilePhotoOptions}
+                    disabled={photoLoading || saving}
+                    accessibilityRole="button"
+                    accessibilityLabel="Change profile photo"
+                  >
+                    {profilePhoto ? (
+                      <Image
+                        source={{ uri: profilePhoto }}
+                        style={styles.avatarImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <Ionicons
+                        name="person-outline"
+                        size={42}
+                        color={colors.primary}
+                      />
+                    )}
+                  </Pressable>
+
+                  <Pressable
+                    onPress={openProfilePhotoOptions}
+                    disabled={photoLoading || saving}
+                  >
+                    <Text style={styles.changePhotoText}>
+                      {photoLoading ? "Updating..." : "Change Profile Photo"}
+                    </Text>
+                  </Pressable>
+                </View>
 
                 <Text style={styles.inputLabel}>Name</Text>
 
@@ -586,6 +713,40 @@ function ProfileContent() {
               </>
             )}
 
+            {/* Appearance preferences */}
+            {activeModal === "appearance" && (
+              <>
+                <Text style={styles.modalTitle}>Appearance</Text>
+
+                <Text style={styles.modalDescription}>
+                  Choose your preferred appearance.
+                </Text>
+
+                {[false, true].map((option) => (
+                  <Pressable
+                    key={String(option)}
+                    style={styles.modalOption}
+                    onPress={async () => {
+                      await changeTheme(option ? "dark" : "light");
+                      setActiveModal(null);
+                    }}
+                  >
+                    <Text style={styles.optionText}>
+                      {option ? "Dark Mode" : "Light Mode"}
+                    </Text>
+
+                    {isDark === option && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={23}
+                        color={colors.secondary}
+                      />
+                    )}
+                  </Pressable>
+                ))}
+              </>
+            )}
+
             {/* Cancel button */}
             <Pressable
               style={styles.cancelButton}
@@ -609,231 +770,265 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+const createStyles = (colors, isDark) => {
+  const muted = isDark ? "#AAB8AC" : "#73796B";
+  const cardBackground = isDark ? "#293C30" : "#EAF0DE";
 
-  content: {
-    width: "100%",
-    maxWidth: 540,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 38,
-    paddingBottom: 28,
-  },
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  title: {
-    fontSize: 30,
-    fontWeight: "800",
-    color: colors.primary,
-    letterSpacing: -0.8,
-    marginBottom: 24,
-  },
+    content: {
+      width: "100%",
+      maxWidth: 540,
+      alignSelf: "center",
+      paddingHorizontal: 24,
+      paddingTop: 38,
+      paddingBottom: 28,
+    },
 
-  profileCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.sage,
-    borderRadius: 20,
-    padding: 20,
-    gap: 16,
-    marginBottom: 28,
-  },
+    title: {
+      fontSize: 30,
+      fontWeight: "800",
+      color: colors.primary,
+      letterSpacing: -0.8,
+      marginBottom: 24,
+    },
 
-  avatar: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: "#CEDDB5",
-    justifyContent: "center",
-    alignItems: "center",
-  },
+    profileCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.sage,
+      borderRadius: 20,
+      padding: 20,
+      gap: 16,
+      marginBottom: 28,
+    },
 
-  profileInfo: {
-    flex: 1,
-  },
+    avatar: {
+      width: 76,
+      height: 76,
+      borderRadius: 38,
+      backgroundColor: isDark ? "#3B5142" : "#CEDDB5",
+      justifyContent: "center",
+      alignItems: "center",
+    },
 
-  userName: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: colors.primary,
-    marginBottom: 4,
-  },
+    profileInfo: {
+      flex: 1,
+    },
 
-  userEmail: {
-    fontSize: 14,
-    color: muted,
-  },
+    userName: {
+      fontSize: 22,
+      fontWeight: "800",
+      color: colors.primary,
+      marginBottom: 4,
+    },
 
-  sectionTitle: {
-    fontSize: 21,
-    fontWeight: "700",
-    color: colors.primary,
-    marginBottom: 12,
-    letterSpacing: -0.3,
-  },
+    userEmail: {
+      fontSize: 14,
+      color: muted,
+    },
 
-  section: {
-    gap: 8,
-    marginBottom: 26,
-  },
+    sectionTitle: {
+      fontSize: 21,
+      fontWeight: "700",
+      color: colors.primary,
+      marginBottom: 12,
+      letterSpacing: -0.3,
+    },
 
-  settingsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: cardBackground,
-    minHeight: 66,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 12,
-  },
+    section: {
+      gap: 8,
+      marginBottom: 26,
+    },
 
-  settingsLabel: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: "600",
-  },
+    settingsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: cardBackground,
+      minHeight: 66,
+      borderRadius: 16,
+      paddingHorizontal: 16,
+      paddingVertical: 16,
+      gap: 12,
+    },
 
-  settingsValue: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: muted,
-  },
+    settingsLabel: {
+      flex: 1,
+      fontSize: 15,
+      fontWeight: "600",
+    },
 
-  pressed: {
-    opacity: 0.75,
-  },
+    settingsValue: {
+      fontSize: 13,
+      fontWeight: "500",
+      color: muted,
+    },
 
-  disabled: {
-    opacity: 0.5,
-  },
+    pressed: {
+      opacity: 0.75,
+    },
 
-  loading: {
-    marginVertical: 30,
-  },
+    disabled: {
+      opacity: 0.5,
+    },
 
-  // Modal
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
+    loading: {
+      marginVertical: 30,
+    },
 
-  modalCard: {
-    width: "100%",
-    maxWidth: 400,
-    backgroundColor: colors.background,
-    borderRadius: 24,
-    padding: 24,
-  },
+    // Modal
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0, 0, 0, 0.4)",
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+    },
 
-  modalTitle: {
-    fontSize: 23,
-    fontWeight: "800",
-    color: colors.primary,
-    marginBottom: 16,
-  },
+    modalCard: {
+      width: "100%",
+      maxWidth: 400,
+      backgroundColor: colors.background,
+      borderRadius: 24,
+      padding: 24,
+    },
 
-  modalDescription: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: muted,
-    marginBottom: 20,
-  },
+    modalTitle: {
+      fontSize: 23,
+      fontWeight: "800",
+      color: colors.primary,
+      marginBottom: 16,
+    },
 
-  inputLabel: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.primary,
-    marginBottom: 8,
-  },
+    modalDescription: {
+      fontSize: 14,
+      lineHeight: 21,
+      color: muted,
+      marginBottom: 20,
+    },
 
-  input: {
-    minHeight: 50,
-    borderRadius: 14,
-    backgroundColor: cardBackground,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 17,
-    color: colors.primary,
-    marginBottom: 18,
-  },
+    inputLabel: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: colors.primary,
+      marginBottom: 8,
+    },
 
-  readOnlyInput: {
-    minHeight: 50,
-    justifyContent: "center",
-    borderRadius: 14,
-    backgroundColor: "#E3E6DE",
-    paddingHorizontal: 16,
-    marginBottom: 18,
-  },
+    input: {
+      minHeight: 50,
+      borderRadius: 14,
+      backgroundColor: cardBackground,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      fontSize: 17,
+      color: colors.primary,
+      marginBottom: 18,
+    },
 
-  readOnlyText: {
-    fontSize: 15,
-    color: muted,
-  },
+    readOnlyInput: {
+      minHeight: 50,
+      justifyContent: "center",
+      borderRadius: 14,
+      backgroundColor: isDark ? "#293C30" : "#E3E6DE",
+      paddingHorizontal: 16,
+      marginBottom: 18,
+    },
 
-  modalOption: {
-    minHeight: 52,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "#DDE3D5",
-  },
+    readOnlyText: {
+      fontSize: 15,
+      color: muted,
+    },
 
-  optionText: {
-    fontSize: 17,
-    fontWeight: "500",
-    color: colors.primary,
-  },
+    modalOption: {
+      minHeight: 52,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      borderBottomWidth: 1,
+      borderBottomColor: isDark ? "#405648" : "#DDE3D5",
+    },
 
-  saveButton: {
-    minHeight: 52,
-    borderRadius: 16,
-    backgroundColor: colors.secondary,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 6,
-  },
+    optionText: {
+      fontSize: 17,
+      fontWeight: "500",
+      color: colors.primary,
+    },
 
-  saveText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
+    saveButton: {
+      minHeight: 52,
+      borderRadius: 16,
+      backgroundColor: colors.secondary,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 6,
+    },
 
-  cancelButton: {
-    alignItems: "center",
-    paddingVertical: 14,
-    marginTop: 8,
-  },
+    saveText: {
+      fontSize: 16,
+      fontWeight: "700",
+      color: "#FFFFFF",
+    },
 
-  cancelText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: muted,
-  },
+    cancelButton: {
+      alignItems: "center",
+      paddingVertical: 14,
+      marginTop: 8,
+    },
 
-  testNotificationButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.secondary,
-    minHeight: 52,
-    borderRadius: 16,
-    gap: 10,
-    marginBottom: 16,
-  },
+    cancelText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: muted,
+    },
 
-  testNotificationText: {
-    color: colors.white,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-});
+    testNotificationButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.secondary,
+      minHeight: 52,
+      borderRadius: 16,
+      gap: 10,
+      marginBottom: 16,
+    },
+
+    testNotificationText: {
+      color: colors.white,
+      fontSize: 16,
+      fontWeight: "700",
+    },
+
+    avatarImage: {
+      width: "100%",
+      height: "100%",
+      borderRadius: 999,
+    },
+
+    editPhotoContainer: {
+      alignItems: "center",
+      marginTop: 8,
+      marginBottom: 24,
+      gap: 12,
+    },
+
+    editAvatar: {
+      width: 88,
+      height: 88,
+      borderRadius: 44,
+      backgroundColor: colors.sage,
+      justifyContent: "center",
+      alignItems: "center",
+      overflow: "hidden",
+    },
+
+    changePhotoText: {
+      color: colors.secondary,
+      fontSize: 14,
+      fontWeight: "600",
+    },
+  });
+};

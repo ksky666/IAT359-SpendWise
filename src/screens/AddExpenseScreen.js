@@ -22,7 +22,7 @@ import { auth } from "../firebaseConfig";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect } from "@react-navigation/native";
 import { loadPreferencesFromFirestore } from "../preferencesService";
-import { colors } from "../theme";
+import { useTheme } from "../ThemeContext";
 
 import { categoryStyles } from "../ExpenseRow";
 
@@ -36,9 +36,6 @@ const categories = [
 ];
 
 const currencies = ["CAD", "USD", "GBP", "EUR", "HKD", "TWD"];
-
-const fieldBackground = "#EAF0DE";
-const muted = "#73796B";
 
 function formatDate(date) {
   return date.toLocaleDateString("en-US", {
@@ -91,6 +88,10 @@ async function convertToCad(amount, currency, expenseDate) {
 }
 
 function AddExpenseContent({ onSave, initialExpense }) {
+  const { colors, isDark } = useTheme();
+  const muted = isDark ? "#AAB8AC" : "#73796B";
+  const styles = createStyles(colors, isDark);
+
   const isEditing = Boolean(initialExpense);
 
   const [itemName, setItemName] = useState(initialExpense?.name ?? "");
@@ -612,7 +613,7 @@ function AddExpenseContent({ onSave, initialExpense }) {
                 display={Platform.OS === "ios" ? "spinner" : "default"}
                 maximumDate={new Date()}
                 onChange={handleDateChange}
-                themeVariant="light"
+                themeVariant={isDark ? "dark" : "light"}
                 textColor={colors.primary}
                 style={styles.datePicker}
               />
@@ -678,7 +679,7 @@ function AddExpenseContent({ onSave, initialExpense }) {
             }}
           >
             {saving ? (
-              <ActivityIndicator color={colors.white} />
+              <ActivityIndicator color={isDark ? "#AAB8AC" : "#FFFFFF"} />
             ) : (
               <Text
                 style={[
@@ -799,292 +800,299 @@ export default function AddExpenseScreen(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    width: "100%",
-    maxWidth: 540,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 38,
-    paddingBottom: 28,
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "800",
-    color: colors.primary,
-    letterSpacing: -0.8,
-    marginBottom: 8,
-  },
-  required: {
-    color: "#B74747",
-    fontWeight: "700",
-  },
-  requiredHint: {
-    color: muted,
-    fontSize: 13,
-    marginBottom: 20,
-  },
-  placeholderText: {
-    color: muted,
-  },
-  validationMessage: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 12,
-  },
-  validationText: {
-    flex: 1,
-    color: muted,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  disabledButton: {
-    backgroundColor: "#D5D9CF",
-  },
-  disabledButtonText: {
-    color: "#92988A",
-  },
-  receiptRow: {
-    flexDirection: "row",
-    gap: 14,
-    marginBottom: 24,
-  },
-  uploadCard: {
-    flex: 1.2,
-    minHeight: 142,
-    backgroundColor: colors.sage,
-    borderRadius: 18,
-    padding: 18,
-    justifyContent: "center",
-  },
-  uploadText: {
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: "700",
-    lineHeight: 21,
-    marginTop: 12,
-  },
-  receiptPreview: {
-    flex: 1,
-    minHeight: 142,
-    borderRadius: 18,
-    overflow: "hidden",
-    backgroundColor: fieldBackground,
-    position: "relative",
-  },
-  receiptImage: {
-    width: "100%",
-    height: "100%",
-    position: "absolute",
-  },
-  removePhoto: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.background,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptyReceipt: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 12,
-  },
-  previewText: {
-    color: muted,
-    fontSize: 12,
-    textAlign: "center",
-    marginTop: 8,
-  },
-  twoColumns: {
-    flexDirection: "row",
-    gap: 16,
-    marginBottom: 20,
-  },
-  column: {
-    flex: 1,
-  },
-  label: {
-    color: colors.primary,
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: 9,
-  },
-  input: {
-    minHeight: 48,
-    borderRadius: 14,
-    backgroundColor: fieldBackground,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.primary,
-    fontSize: 17,
-    fontWeight: "500",
-  },
-  inputText: {
-    color: colors.primary,
-    fontSize: 17,
-    fontWeight: "500",
-  },
-  categoryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 20,
-  },
-  categoryCard: {
-    width: "30%",
-    flexGrow: 1,
-    minHeight: 92,
-    borderRadius: 15,
-    paddingHorizontal: 4,
-    paddingVertical: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "transparent",
-    position: "relative",
-  },
-  categoryText: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: "600",
-    textAlign: "center",
-    marginTop: 9,
-  },
-  categoryCheckmark: {
-    position: "absolute",
-    top: 7,
-    right: 7,
-  },
-  amountRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 20,
-  },
-  amountInput: {
-    flex: 1,
-  },
-  currencyButton: {
-    minWidth: 96,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    backgroundColor: fieldBackground,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-  },
-  dateRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 20,
-  },
-  dateValue: {
-    flex: 1,
-    justifyContent: "center",
-  },
-  calendarButton: {
-    width: 48,
-    minHeight: 48,
-    borderRadius: 14,
-    backgroundColor: fieldBackground,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  datePickerContainer: {
-    marginBottom: 20,
-    borderRadius: 16,
-    backgroundColor: fieldBackground,
-    overflow: "hidden",
-  },
-  datePicker: {
-    width: "100%",
-  },
-  doneButton: {
-    padding: 14,
-    alignItems: "flex-end",
-  },
-  doneText: {
-    color: colors.primary,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  noteInput: {
-    minHeight: 64,
-    color: colors.primary,
-    fontSize: 15,
-    paddingHorizontal: 4,
-    paddingTop: 6,
-    paddingBottom: 12,
-    marginBottom: 14,
-  },
-  saveButton: {
-    minHeight: 56,
-    backgroundColor: colors.secondary,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  saveText: {
-    color: colors.white,
-    fontSize: 20,
-    fontWeight: "700",
-  },
-  pressed: {
-    opacity: 0.65,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.35)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 28,
-  },
-  modalCard: {
-    width: "100%",
-    maxWidth: 340,
-    backgroundColor: colors.background,
-    borderRadius: 20,
-    padding: 20,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.primary,
-    marginBottom: 12,
-  },
-  modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  cancelButton: {
-    marginTop: 12,
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: "#CEDDB5",
-    alignItems: "center",
-  },
-  cancelText: {
-    color: muted,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  currencyOption: {
-    minHeight: 46,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 8,
-  },
-});
+function createStyles(colors, isDark) {
+  const fieldBackground = isDark ? "#293D32" : "#EAF0DE";
+  const muted = isDark ? "#AAB8AC" : "#73796B";
+
+  return StyleSheet.create({
+    flex: {
+      flex: 1,
+    },
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      width: "100%",
+      maxWidth: 540,
+      alignSelf: "center",
+      paddingHorizontal: 24,
+      paddingTop: 38,
+      paddingBottom: 28,
+    },
+    title: {
+      fontSize: 30,
+      fontWeight: "800",
+      color: colors.primary,
+      letterSpacing: -0.8,
+      marginBottom: 8,
+    },
+    required: {
+      color: isDark ? "#F28B8B" : "#B74747",
+      fontWeight: "700",
+    },
+    requiredHint: {
+      color: muted,
+      fontSize: 13,
+      marginBottom: 20,
+    },
+    placeholderText: {
+      color: muted,
+    },
+    validationMessage: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 12,
+    },
+    validationText: {
+      flex: 1,
+      color: muted,
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    disabledButton: {
+      backgroundColor: isDark ? "#35483D" : "#D5D9CF",
+    },
+
+    disabledButtonText: {
+      color: isDark ? "#89998E" : "#92988A",
+    },
+    receiptRow: {
+      flexDirection: "row",
+      gap: 14,
+      marginBottom: 24,
+    },
+    uploadCard: {
+      flex: 1.2,
+      minHeight: 142,
+      backgroundColor: colors.sage,
+      borderRadius: 18,
+      padding: 18,
+      justifyContent: "center",
+    },
+    uploadText: {
+      color: colors.primary,
+      fontSize: 15,
+      fontWeight: "700",
+      lineHeight: 21,
+      marginTop: 12,
+    },
+    receiptPreview: {
+      flex: 1,
+      minHeight: 142,
+      borderRadius: 18,
+      overflow: "hidden",
+      backgroundColor: fieldBackground,
+      position: "relative",
+    },
+    receiptImage: {
+      width: "100%",
+      height: "100%",
+      position: "absolute",
+    },
+    removePhoto: {
+      position: "absolute",
+      top: 10,
+      right: 10,
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: colors.background,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    emptyReceipt: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 12,
+    },
+    previewText: {
+      color: muted,
+      fontSize: 12,
+      textAlign: "center",
+      marginTop: 8,
+    },
+    twoColumns: {
+      flexDirection: "row",
+      gap: 16,
+      marginBottom: 20,
+    },
+    column: {
+      flex: 1,
+    },
+    label: {
+      color: colors.primary,
+      fontSize: 16,
+      fontWeight: "700",
+      marginBottom: 9,
+    },
+    input: {
+      minHeight: 48,
+      borderRadius: 14,
+      backgroundColor: fieldBackground,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      color: colors.primary,
+      fontSize: 17,
+      fontWeight: "500",
+    },
+    inputText: {
+      color: colors.primary,
+      fontSize: 17,
+      fontWeight: "500",
+    },
+    categoryGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      marginBottom: 20,
+    },
+    categoryCard: {
+      width: "30%",
+      flexGrow: 1,
+      minHeight: 92,
+      borderRadius: 15,
+      paddingHorizontal: 4,
+      paddingVertical: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 2,
+      borderColor: "transparent",
+      position: "relative",
+    },
+    categoryText: {
+      color: "#15392B",
+      fontSize: 12,
+      fontWeight: "600",
+      textAlign: "center",
+      marginTop: 9,
+    },
+    categoryCheckmark: {
+      position: "absolute",
+      top: 7,
+      right: 7,
+    },
+    amountRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginBottom: 20,
+    },
+    amountInput: {
+      flex: 1,
+    },
+    currencyButton: {
+      minWidth: 96,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      backgroundColor: fieldBackground,
+      borderRadius: 14,
+      paddingHorizontal: 12,
+    },
+    dateRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginBottom: 20,
+    },
+    dateValue: {
+      flex: 1,
+      justifyContent: "center",
+    },
+    calendarButton: {
+      width: 48,
+      minHeight: 48,
+      borderRadius: 14,
+      backgroundColor: fieldBackground,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    datePickerContainer: {
+      marginBottom: 20,
+      borderRadius: 16,
+      backgroundColor: fieldBackground,
+      overflow: "hidden",
+    },
+    datePicker: {
+      width: "100%",
+    },
+    doneButton: {
+      padding: 14,
+      alignItems: "flex-end",
+    },
+    doneText: {
+      color: colors.primary,
+      fontSize: 16,
+      fontWeight: "700",
+    },
+    noteInput: {
+      minHeight: 64,
+      color: colors.primary,
+      fontSize: 15,
+      paddingHorizontal: 4,
+      paddingTop: 6,
+      paddingBottom: 12,
+      marginBottom: 14,
+    },
+    saveButton: {
+      minHeight: 56,
+      backgroundColor: isDark ? "#83B78B" : colors.secondary,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    saveText: {
+      color: isDark ? "#15392B" : colors.white,
+      fontSize: 20,
+      fontWeight: "700",
+    },
+    pressed: {
+      opacity: 0.65,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0, 0, 0, 0.35)",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 28,
+    },
+    modalCard: {
+      width: "100%",
+      maxWidth: 340,
+      backgroundColor: colors.background,
+      borderRadius: 20,
+      padding: 20,
+    },
+    modalTitle: {
+      fontSize: 20,
+      fontWeight: "700",
+      color: colors.primary,
+      marginBottom: 12,
+    },
+    modalBackdrop: {
+      ...StyleSheet.absoluteFillObject,
+    },
+    cancelButton: {
+      marginTop: 12,
+      paddingVertical: 14,
+      borderTopWidth: 1,
+      borderTopColor: isDark ? "#35483D" : "#CEDDB5",
+      alignItems: "center",
+    },
+    cancelText: {
+      color: muted,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    currencyOption: {
+      minHeight: 46,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 8,
+    },
+  });
+}

@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, Pressable, Modal } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { colors } from "../theme";
+import { useTheme } from "../ThemeContext";
 
 import { getDateKey } from "../ExpenseRow";
 
@@ -171,6 +171,9 @@ function createBubbles(categoryData, width, height) {
 }
 
 function StatisticsContent({ expenses = [] }) {
+  const { colors, isDark } = useTheme();
+  const styles = createStyles(colors, isDark);
+
   // Measure the available chart area.
   const [chartSize, setChartSize] = useState({
     width: 0,
@@ -244,7 +247,7 @@ function StatisticsContent({ expenses = [] }) {
         return {
           ...item,
           color: BUBBLE_COLORS[colorIndex],
-          textColor: colorIndex === 0 ? colors.white : colors.primary,
+          textColor: colorIndex === 0 ? "#FFFFFF" : "#15392B",
         };
       });
 
@@ -484,198 +487,201 @@ export default function StatisticsScreen(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+// Create styles based on the current appearance.
+function createStyles(colors, isDark) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  content: {
-    flex: 1,
-    width: "100%",
-    maxWidth: 540,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 38,
-    paddingBottom: 0,
-  },
+    content: {
+      flex: 1,
+      width: "100%",
+      maxWidth: 540,
+      alignSelf: "center",
+      paddingHorizontal: 24,
+      paddingTop: 38,
+      paddingBottom: 0,
+    },
 
-  title: {
-    fontSize: 30,
-    fontWeight: "800",
-    color: colors.primary,
-    letterSpacing: -0.8,
-    marginBottom: 24,
-  },
+    title: {
+      fontSize: 30,
+      fontWeight: "800",
+      color: colors.primary,
+      letterSpacing: -0.8,
+      marginBottom: 24,
+    },
 
-  summaryRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    marginBottom: 16,
-  },
+    summaryRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 12,
+      marginBottom: 16,
+    },
 
-  monthButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#EAF0DE",
-    paddingHorizontal: 12,
-    paddingVertical: 16,
-    borderRadius: 14,
-    gap: 6,
-  },
+    monthButton: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: isDark ? "#293D32" : "#EAF0DE",
+      paddingHorizontal: 12,
+      paddingVertical: 16,
+      borderRadius: 14,
+      gap: 6,
+    },
 
-  monthText: {
-    flexShrink: 1,
-    fontSize: 15,
-    fontWeight: "500",
-    color: colors.primary,
-  },
+    monthText: {
+      flexShrink: 1,
+      fontSize: 15,
+      fontWeight: "500",
+      color: colors.primary,
+    },
 
-  totalCard: {
-    flex: 1,
-    backgroundColor: colors.sage,
-    borderRadius: 18,
-    padding: 16,
-  },
+    totalCard: {
+      flex: 1,
+      backgroundColor: colors.sage,
+      borderRadius: 18,
+      padding: 16,
+    },
 
-  totalAmount: {
-    fontSize: 32,
-    fontWeight: "800",
-    color: colors.primary,
-    letterSpacing: -0.8,
-  },
+    totalAmount: {
+      fontSize: 32,
+      fontWeight: "800",
+      color: colors.primary,
+      letterSpacing: -0.8,
+    },
 
-  totalLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.primary,
-    marginTop: 6,
-  },
+    totalLabel: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.primary,
+      marginTop: 6,
+    },
 
-  currencyLabel: {
-    fontSize: 12,
-    color: "#73796B",
-    marginTop: 4,
-  },
+    currencyLabel: {
+      fontSize: 12,
+      color: isDark ? "#AAB8AC" : "#73796B",
+      marginTop: 4,
+    },
 
-  // Fill the remaining screen space.
-  chart: {
-    flex: 1,
-    position: "relative",
-    marginHorizontal: -24,
-    overflow: "hidden",
-  },
+    // Fill the remaining screen space.
+    chart: {
+      flex: 1,
+      position: "relative",
+      marginHorizontal: -24,
+      overflow: "hidden",
+    },
 
-  bubble: {
-    position: "absolute",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 10,
-  },
+    bubble: {
+      position: "absolute",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 10,
+    },
 
-  categoryLabel: {
-    fontWeight: "500",
-    textAlign: "center",
-  },
+    categoryLabel: {
+      fontWeight: "500",
+      textAlign: "center",
+    },
 
-  bubbleAmount: {
-    fontWeight: "700",
-    textAlign: "center",
-    marginTop: 4,
-  },
+    bubbleAmount: {
+      fontWeight: "700",
+      textAlign: "center",
+      marginTop: 4,
+    },
 
-  emptyState: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-    transform: [{ translateY: -60 }],
-  },
+    emptyState: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 20,
+      transform: [{ translateY: -60 }],
+    },
 
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.primary,
-    marginTop: 18,
-  },
+    emptyTitle: {
+      fontSize: 20,
+      fontWeight: "700",
+      color: colors.primary,
+      marginTop: 18,
+    },
 
-  emptyText: {
-    fontSize: 14,
-    color: "#73796B",
-    textAlign: "center",
-    marginTop: 8,
-  },
+    emptyText: {
+      fontSize: 14,
+      color: isDark ? "#AAB8AC" : "#73796B",
+      textAlign: "center",
+      marginTop: 8,
+    },
 
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-    backgroundColor: "rgba(0, 0, 0, 0.35)",
-  },
+    modalOverlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+      backgroundColor: "rgba(0, 0, 0, 0.35)",
+    },
 
-  modalCard: {
-    width: "100%",
-    maxWidth: 360,
-    backgroundColor: colors.background,
-    borderRadius: 20,
-    padding: 20,
-  },
+    modalCard: {
+      width: "100%",
+      maxWidth: 360,
+      backgroundColor: colors.background,
+      borderRadius: 20,
+      padding: 20,
+    },
 
-  modalTitle: {
-    color: colors.primary,
-    fontSize: 18,
-    fontWeight: "700",
-  },
+    modalTitle: {
+      color: colors.primary,
+      fontSize: 18,
+      fontWeight: "700",
+    },
 
-  yearRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginVertical: 12,
-  },
+    yearRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginVertical: 12,
+    },
 
-  yearArrow: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+    yearArrow: {
+      width: 44,
+      height: 44,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  monthGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 8,
-  },
+    monthGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      rowGap: 8,
+    },
 
-  monthOption: {
-    width: "23%",
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#EAF0DE",
-    borderRadius: 10,
-  },
+    monthOption: {
+      width: "23%",
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: isDark ? "#293D32" : "#EAF0DE",
+      borderRadius: 10,
+    },
 
-  selectedOption: {
-    backgroundColor: colors.sage,
-    borderWidth: 2,
-    borderColor: colors.secondary,
-  },
+    selectedOption: {
+      backgroundColor: colors.sage,
+      borderWidth: 2,
+      borderColor: colors.secondary,
+    },
 
-  optionText: {
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: "600",
-  },
+    optionText: {
+      color: colors.primary,
+      fontSize: 15,
+      fontWeight: "600",
+    },
 
-  cancelButton: {
-    alignSelf: "flex-end",
-    padding: 12,
-    marginTop: 8,
-  },
-});
+    cancelButton: {
+      alignSelf: "flex-end",
+      padding: 12,
+      marginTop: 8,
+    },
+  });
+}

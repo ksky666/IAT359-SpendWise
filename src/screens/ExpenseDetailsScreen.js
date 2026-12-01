@@ -10,11 +10,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { colors } from "../theme";
+import { useTheme } from "../ThemeContext";
 
 import { formatExpenseDate } from "../ExpenseRow";
 
 function DetailRow({ label, value }) {
+  const { colors, isDark } = useTheme();
+  const styles = createStyles(colors, isDark);
+
   return (
     <View style={styles.detailRow}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -29,6 +32,9 @@ export default function ExpenseDetailsScreen({
   expenses,
   onDelete,
 }) {
+  const { colors, isDark } = useTheme();
+  const styles = createStyles(colors, isDark);
+
   // const expenseId = route.params?.expenseId;
   // const expense = expenses.find((item) => item.id === expenseId);
 
@@ -134,6 +140,7 @@ export default function ExpenseDetailsScreen({
 
             <View style={styles.detailsCard}>
               <DetailRow label="Category" value={expense.category} />
+
               <DetailRow
                 label="Amount"
                 value={`${expense.amount.toFixed(2)} ${expense.currency}`}
@@ -166,86 +173,101 @@ export default function ExpenseDetailsScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    width: "100%",
-    maxWidth: 540,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 28,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    justifyContent: "center",
-    marginBottom: 14,
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "800",
-    color: colors.primary,
-    marginBottom: 22,
-  },
-  receipt: {
-    width: "100%",
-    aspectRatio: 1.8,
-    borderRadius: 18,
-    backgroundColor: colors.sage,
-    marginBottom: 16,
-  },
-  nameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 14,
-  },
-  name: {
-    flex: 1,
-    color: colors.primary,
-    fontSize: 25,
-    fontWeight: "800",
-  },
-  deleteButton: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: colors.sage,
-  },
-  deleteText: {
-    color: colors.primary,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  detailsCard: {
-    backgroundColor: "#EAF0DE",
-    borderRadius: 18,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-  },
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    paddingVertical: 10,
-  },
-  detailLabel: {
-    flex: 2,
-    color: "#596457",
-    fontSize: 15,
-  },
-  detailValue: {
-    flex: 3,
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-});
+// Create styles based on the current appearance
+function createStyles(colors, isDark) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+
+    content: {
+      width: "100%",
+      maxWidth: 540,
+      alignSelf: "center",
+      paddingHorizontal: 24,
+      paddingTop: 12,
+      paddingBottom: 28,
+    },
+
+    backButton: {
+      width: 44,
+      height: 44,
+      justifyContent: "center",
+      marginBottom: 14,
+    },
+
+    title: {
+      fontSize: 30,
+      fontWeight: "800",
+      color: colors.primary,
+      marginBottom: 22,
+    },
+
+    receipt: {
+      width: "100%",
+      aspectRatio: 1.8,
+      borderRadius: 18,
+      backgroundColor: colors.sage,
+      marginBottom: 16,
+    },
+
+    nameRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      marginBottom: 14,
+    },
+
+    name: {
+      flex: 1,
+      color: colors.primary,
+      fontSize: 25,
+      fontWeight: "800",
+    },
+
+    deleteButton: {
+      minHeight: 44,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 12,
+      borderRadius: 14,
+      backgroundColor: colors.sage,
+    },
+
+    deleteText: {
+      color: colors.primary,
+      fontSize: 14,
+      fontWeight: "700",
+    },
+
+    detailsCard: {
+      backgroundColor: isDark ? "#293D32" : "#EAF0DE",
+      borderRadius: 18,
+      paddingHorizontal: 18,
+      paddingVertical: 10,
+    },
+
+    detailRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 12,
+      paddingVertical: 10,
+    },
+
+    detailLabel: {
+      flex: 2,
+      color: isDark ? "#AAB8AC" : "#596457",
+      fontSize: 15,
+    },
+
+    detailValue: {
+      flex: 3,
+      color: colors.primary,
+      fontSize: 15,
+      fontWeight: "600",
+    },
+  });
+}

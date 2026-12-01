@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { colors } from "../theme";
+import { useTheme } from "../ThemeContext";
 
 import ExpenseRow, {
   ExpenseDateHeader,
@@ -20,12 +20,14 @@ import ExpenseRow, {
   getDateKey,
 } from "../ExpenseRow";
 
-const ui = {
-  text: colors.primary,
-  muted: "#73796B",
-  expenseBackground: "#EAF0DE",
-  border: "#DDE3D5",
-};
+function createUI(colors, isDark) {
+  return {
+    text: colors.primary,
+    muted: isDark ? "#AAB8AC" : "#73796B",
+    expenseBackground: isDark ? "#293D32" : "#EAF0DE",
+    border: isDark ? "#35483D" : "#DDE3D5",
+  };
+}
 
 const categories = Object.keys(categoryStyles);
 
@@ -40,6 +42,10 @@ function formatMonth(monthKey) {
 }
 
 function AllExpensesContent({ navigation, expenses = [] }) {
+  const { colors, isDark } = useTheme();
+  const ui = createUI(colors, isDark);
+  const styles = createStyles(colors, isDark);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -463,213 +469,217 @@ export default function AllExpensesScreen(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+function createStyles(colors, isDark) {
+  const ui = createUI(colors, isDark);
 
-  content: {
-    flex: 1,
-    width: "100%",
-    maxWidth: 540,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 38,
-  },
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  // Header
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 24,
-  },
+    content: {
+      flex: 1,
+      width: "100%",
+      maxWidth: 540,
+      alignSelf: "center",
+      paddingHorizontal: 24,
+      paddingTop: 38,
+    },
 
-  headerButton: {
-    width: 32,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+    // Header
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 24,
+    },
 
-  title: {
-    flex: 1,
-    color: ui.text,
-    fontSize: 28,
-    fontWeight: "800",
-    letterSpacing: -0.8,
-    textAlign: "center",
-  },
+    headerButton: {
+      width: 32,
+      height: 36,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  filterDot: {
-    position: "absolute",
-    top: 1,
-    right: 1,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.secondary,
-  },
+    title: {
+      flex: 1,
+      color: ui.text,
+      fontSize: 28,
+      fontWeight: "800",
+      letterSpacing: -0.8,
+      textAlign: "center",
+    },
 
-  // Search bar
-  searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: ui.expenseBackground,
-    borderRadius: 16,
-    minHeight: 52,
-    paddingHorizontal: 15,
-    gap: 10,
-    marginBottom: 12,
-  },
+    filterDot: {
+      position: "absolute",
+      top: 1,
+      right: 1,
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.secondary,
+    },
 
-  searchInput: {
-    flex: 1,
-    color: ui.text,
-    fontSize: 16,
-    paddingVertical: 12,
-  },
+    // Search bar
+    searchBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: ui.expenseBackground,
+      borderRadius: 16,
+      minHeight: 52,
+      paddingHorizontal: 15,
+      gap: 10,
+      marginBottom: 12,
+    },
 
-  // Filter buttons
-  filterRow: {
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 12,
-  },
+    searchInput: {
+      flex: 1,
+      color: ui.text,
+      fontSize: 16,
+      paddingVertical: 12,
+    },
 
-  filterButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: ui.border,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    minHeight: 48,
-    gap: 6,
-  },
+    // Filter buttons
+    filterRow: {
+      flexDirection: "row",
+      gap: 10,
+      marginBottom: 12,
+    },
 
-  activeFilterButton: {
-    backgroundColor: ui.expenseBackground,
-    borderColor: colors.secondary,
-  },
+    filterButton: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderWidth: 1,
+      borderColor: ui.border,
+      borderRadius: 14,
+      paddingHorizontal: 12,
+      minHeight: 48,
+      gap: 6,
+    },
 
-  filterText: {
-    flex: 1,
-    color: ui.text,
-    fontSize: 14,
-    fontWeight: "500",
-  },
+    activeFilterButton: {
+      backgroundColor: ui.expenseBackground,
+      borderColor: colors.secondary,
+    },
 
-  listContent: {
-    paddingBottom: 24,
-  },
+    filterText: {
+      flex: 1,
+      color: ui.text,
+      fontSize: 14,
+      fontWeight: "500",
+    },
 
-  // Empty state
-  emptyContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 65,
-    paddingHorizontal: 20,
-  },
+    listContent: {
+      paddingBottom: 24,
+    },
 
-  emptyTitle: {
-    color: ui.text,
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 16,
-  },
+    // Empty state
+    emptyContainer: {
+      alignItems: "center",
+      justifyContent: "center",
+      paddingTop: 65,
+      paddingHorizontal: 20,
+    },
 
-  emptyText: {
-    color: ui.muted,
-    fontSize: 14,
-    textAlign: "center",
-    lineHeight: 21,
-    marginTop: 8,
-  },
+    emptyTitle: {
+      color: ui.text,
+      fontSize: 18,
+      fontWeight: "700",
+      marginTop: 16,
+    },
 
-  resetButton: {
-    backgroundColor: ui.expenseBackground,
-    borderRadius: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    marginTop: 18,
-  },
+    emptyText: {
+      color: ui.muted,
+      fontSize: 14,
+      textAlign: "center",
+      lineHeight: 21,
+      marginTop: 8,
+    },
 
-  resetText: {
-    color: ui.text,
-    fontSize: 14,
-    fontWeight: "600",
-  },
+    resetButton: {
+      backgroundColor: ui.expenseBackground,
+      borderRadius: 12,
+      paddingHorizontal: 20,
+      paddingVertical: 12,
+      marginTop: 18,
+    },
 
-  // Filter modals
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.35)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 28,
-  },
+    resetText: {
+      color: ui.text,
+      fontSize: 14,
+      fontWeight: "600",
+    },
 
-  modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-  },
+    // Filter modals
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0, 0, 0, 0.35)",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 28,
+    },
 
-  modalCard: {
-    width: "100%",
-    maxWidth: 340,
-    maxHeight: "75%",
-    backgroundColor: colors.background,
-    borderRadius: 20,
-    padding: 20,
-  },
+    modalBackdrop: {
+      ...StyleSheet.absoluteFillObject,
+    },
 
-  modalTitle: {
-    color: ui.text,
-    fontSize: 20,
-    fontWeight: "700",
-    marginBottom: 12,
-  },
+    modalCard: {
+      width: "100%",
+      maxWidth: 340,
+      maxHeight: "75%",
+      backgroundColor: colors.background,
+      borderRadius: 20,
+      padding: 20,
+    },
 
-  modalList: {
-    flexGrow: 0,
-  },
+    modalTitle: {
+      color: ui.text,
+      fontSize: 20,
+      fontWeight: "700",
+      marginBottom: 12,
+    },
 
-  modalOption: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 8,
-    gap: 10,
-  },
+    modalList: {
+      flexGrow: 0,
+    },
 
-  modalOptionText: {
-    color: ui.text,
-    fontSize: 16,
-    fontWeight: "500",
-  },
+    modalOption: {
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 8,
+      gap: 10,
+    },
 
-  categoryOption: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
+    modalOptionText: {
+      color: ui.text,
+      fontSize: 16,
+      fontWeight: "500",
+    },
 
-  cancelButton: {
-    marginTop: 12,
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: ui.border,
-    alignItems: "center",
-  },
+    categoryOption: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
 
-  cancelText: {
-    color: ui.muted,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-});
+    cancelButton: {
+      marginTop: 12,
+      paddingVertical: 14,
+      borderTopWidth: 1,
+      borderTopColor: ui.border,
+      alignItems: "center",
+    },
+
+    cancelText: {
+      color: ui.muted,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+  });
+}

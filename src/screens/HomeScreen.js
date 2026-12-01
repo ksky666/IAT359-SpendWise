@@ -13,16 +13,19 @@ import { auth, db } from "../firebaseConfig";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { colors } from "../theme";
+import { useTheme } from "../ThemeContext";
 
 import ExpenseRow, { ExpenseDateHeader, getDateKey } from "../ExpenseRow";
 
-const ui = {
-  text: colors.primary,
-  muted: "#73796B",
-  expenseBackground: "#EAF0DE",
-  ringBackground: "#CEDDB5",
-};
+// Theme-based UI colors
+function createUI(colors, isDark) {
+  return {
+    text: colors.primary,
+    muted: isDark ? "#AAB8AC" : "#73796B",
+    expenseBackground: isDark ? "#293D32" : "#EAF0DE",
+    ringBackground: isDark ? "#405548" : "#CEDDB5",
+  };
+}
 
 const MONTH_NAMES = [
   "January",
@@ -40,6 +43,10 @@ const MONTH_NAMES = [
 ];
 
 function CircularProgress({ percentage }) {
+  const { colors, isDark } = useTheme();
+  const ui = createUI(colors, isDark);
+  const styles = createStyles(colors, isDark);
+
   const size = 132;
   const strokeWidth = 12;
   const radius = (size - strokeWidth) / 2;
@@ -94,6 +101,9 @@ function CircularProgress({ percentage }) {
 }
 
 function HomeContent({ navigation, expenses = [] }) {
+  const { colors, isDark } = useTheme();
+  const styles = createStyles(colors, isDark);
+
   const [selectedMonth, setSelectedMonth] = useState(() => {
     const today = new Date();
 
@@ -126,6 +136,7 @@ function HomeContent({ navigation, expenses = [] }) {
   const userName =
     user?.displayName?.trim() || user?.email?.split("@")[0] || "there";
 
+  // Load monthly budget from Firestore
   useEffect(() => {
     const userId = auth.currentUser?.uid;
 
@@ -213,6 +224,7 @@ function HomeContent({ navigation, expenses = [] }) {
             hitSlop={8}
           >
             <Text style={styles.month}>{monthLabel}</Text>
+
             <Ionicons name="chevron-down" size={19} color={colors.primary} />
           </Pressable>
         </View>
@@ -253,6 +265,7 @@ function HomeContent({ navigation, expenses = [] }) {
                 size={29}
                 color={colors.primary}
               />
+
               <Text style={styles.warningText}>{budgetMessage}</Text>
             </View>
           )}
@@ -301,6 +314,7 @@ function HomeContent({ navigation, expenses = [] }) {
         )}
       </ScrollView>
 
+      {/* Month picker */}
       <Modal
         visible={pickerYear !== null}
         transparent
@@ -344,6 +358,7 @@ function HomeContent({ navigation, expenses = [] }) {
             <View style={styles.monthPickerGrid}>
               {MONTH_NAMES.map((name, index) => {
                 const month = index + 1;
+
                 const selected =
                   selectedMonth.year === pickerYear &&
                   selectedMonth.month === month;
@@ -390,215 +405,255 @@ export default function HomeScreen(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    width: "100%",
-    maxWidth: 540,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 38,
-    paddingBottom: 24,
-  },
-  header: {
-    marginBottom: 28,
-  },
-  greeting: {
-    color: ui.text,
-    fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: -1,
-  },
-  monthButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    marginTop: 10,
-    minHeight: 32,
-  },
-  month: {
-    color: ui.text,
-    fontSize: 19,
-    marginRight: 10,
-  },
-  budgetCard: {
-    backgroundColor: colors.sage,
-    borderRadius: 18,
-    padding: 20,
-    marginBottom: 30,
-  },
-  budgetTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 27,
-  },
-  budgetDetails: {
-    flex: 1,
-    paddingTop: 6,
-    paddingRight: 8,
-  },
-  cardLabel: {
-    color: ui.text,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  budgetAmount: {
-    color: ui.text,
-    fontSize: 30,
-    fontWeight: "800",
-    marginTop: 12,
-    letterSpacing: -0.8,
-  },
-  budgetCurrency: {
-    fontSize: 21,
-    fontWeight: "700",
-    letterSpacing: 0,
-  },
-  ring: {
-    width: 132,
-    height: 132,
-    position: "relative",
-    flexShrink: 0,
-  },
-  ringLabel: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  percentage: {
-    color: ui.text,
-    fontSize: 29,
-    fontWeight: "800",
-  },
-  progressBackground: {
-    height: 12,
-    backgroundColor: colors.white,
-    borderRadius: 6,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    backgroundColor: colors.secondary,
-    borderRadius: 6,
-  },
-  budgetRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    marginTop: 12,
-  },
-  budgetCaption: {
-    color: ui.text,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  warningRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 25,
-    paddingHorizontal: 2,
-  },
-  warningText: {
-    flex: 1,
-    color: ui.text,
-    fontSize: 15,
-    fontWeight: "500",
-    lineHeight: 22,
-    marginLeft: 17,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 0,
-  },
-  sectionTitle: {
-    flex: 1,
-    color: ui.text,
-    fontSize: 21,
-    fontWeight: "800",
-    marginRight: 12,
-    letterSpacing: -0.5,
-  },
-  seeAll: {
-    color: ui.text,
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  expenseDate: {
-    color: ui.muted,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  monthPickerOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-    backgroundColor: "rgba(0, 0, 0, 0.35)",
-  },
-  monthPickerCard: {
-    width: "100%",
-    maxWidth: 360,
-    backgroundColor: colors.background,
-    borderRadius: 20,
-    padding: 20,
-  },
-  monthPickerTitle: {
-    color: colors.primary,
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  monthPickerYearRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginVertical: 12,
-  },
-  monthPickerArrow: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  monthPickerGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 8,
-  },
-  monthPickerOption: {
-    width: "23%",
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#EAF0DE",
-    borderRadius: 10,
-  },
-  monthPickerSelected: {
-    backgroundColor: colors.sage,
-    borderWidth: 2,
-    borderColor: colors.secondary,
-  },
-  monthPickerText: {
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  monthPickerCancel: {
-    alignSelf: "flex-end",
-    padding: 12,
-    marginTop: 8,
-  },
-});
+// Create styles based on the current appearance
+function createStyles(colors, isDark) {
+  const ui = createUI(colors, isDark);
+
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+
+    scroll: {
+      flex: 1,
+    },
+
+    content: {
+      width: "100%",
+      maxWidth: 540,
+      alignSelf: "center",
+      paddingHorizontal: 24,
+      paddingTop: 38,
+      paddingBottom: 24,
+    },
+
+    header: {
+      marginBottom: 28,
+    },
+
+    greeting: {
+      color: ui.text,
+      fontSize: 32,
+      fontWeight: "800",
+      letterSpacing: -1,
+    },
+
+    monthButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      marginTop: 10,
+      minHeight: 32,
+    },
+
+    month: {
+      color: ui.text,
+      fontSize: 19,
+      marginRight: 10,
+    },
+
+    budgetCard: {
+      backgroundColor: colors.sage,
+      borderRadius: 18,
+      padding: 20,
+      marginBottom: 30,
+    },
+
+    budgetTop: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      marginBottom: 27,
+    },
+
+    budgetDetails: {
+      flex: 1,
+      paddingTop: 6,
+      paddingRight: 8,
+    },
+
+    cardLabel: {
+      color: ui.text,
+      fontSize: 17,
+      fontWeight: "700",
+    },
+
+    budgetAmount: {
+      color: ui.text,
+      fontSize: 30,
+      fontWeight: "800",
+      marginTop: 12,
+      letterSpacing: -0.8,
+    },
+
+    budgetCurrency: {
+      fontSize: 21,
+      fontWeight: "700",
+      letterSpacing: 0,
+    },
+
+    ring: {
+      width: 132,
+      height: 132,
+      position: "relative",
+      flexShrink: 0,
+    },
+
+    ringLabel: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    percentage: {
+      color: ui.text,
+      fontSize: 29,
+      fontWeight: "800",
+    },
+
+    progressBackground: {
+      height: 12,
+      backgroundColor: isDark ? "#405548" : colors.white,
+      borderRadius: 6,
+      overflow: "hidden",
+    },
+
+    progressFill: {
+      height: "100%",
+      backgroundColor: colors.secondary,
+      borderRadius: 6,
+    },
+
+    budgetRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      marginTop: 12,
+    },
+
+    budgetCaption: {
+      color: ui.text,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+
+    warningRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 25,
+      paddingHorizontal: 2,
+    },
+
+    warningText: {
+      flex: 1,
+      color: ui.text,
+      fontSize: 15,
+      fontWeight: "500",
+      lineHeight: 22,
+      marginLeft: 17,
+    },
+
+    sectionHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 0,
+    },
+
+    sectionTitle: {
+      flex: 1,
+      color: ui.text,
+      fontSize: 21,
+      fontWeight: "800",
+      marginRight: 12,
+      letterSpacing: -0.5,
+    },
+
+    seeAll: {
+      color: ui.text,
+      fontSize: 17,
+      fontWeight: "600",
+    },
+
+    expenseDate: {
+      color: ui.muted,
+      fontSize: 13,
+      marginTop: 4,
+    },
+
+    monthPickerOverlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+      backgroundColor: "rgba(0, 0, 0, 0.35)",
+    },
+
+    monthPickerCard: {
+      width: "100%",
+      maxWidth: 360,
+      backgroundColor: colors.background,
+      borderRadius: 20,
+      padding: 20,
+    },
+
+    monthPickerTitle: {
+      color: colors.primary,
+      fontSize: 18,
+      fontWeight: "700",
+    },
+
+    monthPickerYearRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginVertical: 12,
+    },
+
+    monthPickerArrow: {
+      width: 44,
+      height: 44,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    monthPickerGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      rowGap: 8,
+    },
+
+    monthPickerOption: {
+      width: "23%",
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: ui.expenseBackground,
+      borderRadius: 10,
+    },
+
+    monthPickerSelected: {
+      backgroundColor: colors.sage,
+      borderWidth: 2,
+      borderColor: colors.secondary,
+    },
+
+    monthPickerText: {
+      color: colors.primary,
+      fontSize: 15,
+      fontWeight: "600",
+    },
+
+    monthPickerCancel: {
+      alignSelf: "flex-end",
+      padding: 12,
+      marginTop: 8,
+    },
+  });
+}
