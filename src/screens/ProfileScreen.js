@@ -20,6 +20,7 @@ import { colors } from "../theme";
 import {
   loadNotificationPreference,
   updateNotificationPreference,
+  sendTestNotification,
 } from "../notificationService";
 
 const muted = "#73796B";
@@ -231,6 +232,30 @@ function ProfileContent() {
     }
   }
 
+  // Send a test notification for demonstration
+  async function handleTestNotification() {
+    try {
+      const success = await sendTestNotification();
+
+      if (!success) {
+        Alert.alert(
+          "Notifications Disabled",
+          "Please allow notifications in your device settings.",
+        );
+        return;
+      }
+
+      Alert.alert(
+        "Test Notification",
+        "You will receive a notification in 5 seconds.",
+      );
+    } catch (error) {
+      console.error("Test notification error:", error);
+
+      Alert.alert("Unable to send notification", "Please try again.");
+    }
+  }
+
   // Log out
   function handleLogout() {
     Alert.alert("Log out", "Are you sure you want to log out?", [
@@ -398,6 +423,21 @@ function ProfileContent() {
             onPress={handleLogout}
           />
         </View>
+
+        {/* Test notification button */}
+        <Pressable
+          style={styles.testNotificationButton}
+          onPress={handleTestNotification}
+          accessibilityRole="button"
+        >
+          <Ionicons
+            name="notifications-outline"
+            size={22}
+            color={colors.white}
+          />
+
+          <Text style={styles.testNotificationText}>Test Notification</Text>
+        </Pressable>
       </ScrollView>
 
       {/* Settings modal */}
@@ -778,5 +818,22 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
     color: muted,
+  },
+
+  testNotificationButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.secondary,
+    minHeight: 52,
+    borderRadius: 16,
+    gap: 10,
+    marginBottom: 16,
+  },
+
+  testNotificationText: {
+    color: colors.white,
+    fontSize: 16,
+    fontWeight: "700",
   },
 });
