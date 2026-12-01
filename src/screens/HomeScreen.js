@@ -15,6 +15,8 @@ import Svg, { Circle } from "react-native-svg";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "../theme";
 
+import ExpenseRow, { ExpenseDateHeader, getDateKey } from "../ExpenseRow";
+
 const ui = {
   text: colors.primary,
   muted: "#73796B",
@@ -107,12 +109,15 @@ function HomeContent({ navigation, expenses = [] }) {
 
   const monthKey = `${selectedMonth.year}-${String(selectedMonth.month).padStart(2, "0")}`;
 
+  // Filter expenses by selected month
   const monthlyExpenses = expenses.filter(
-    (expense) =>
-      typeof expense.date === "string" && expense.date.slice(0, 7) === monthKey,
+    (expense) => getDateKey(expense.date).slice(0, 7) === monthKey,
   );
 
-  const recentExpenses = monthlyExpenses.slice(0, 3);
+  // Sort expenses from newest to oldest
+  const recentExpenses = [...monthlyExpenses]
+    .sort((a, b) => getDateKey(b.date).localeCompare(getDateKey(a.date)))
+    .slice(0, 3);
 
   const [monthlyBudget, setMonthlyBudget] = useState(0);
 
@@ -265,50 +270,34 @@ function HomeContent({ navigation, expenses = [] }) {
           </Pressable>
         </View>
 
+        {/* Recent expense list */}
         {recentExpenses.length === 0 ? (
           <Text style={styles.expenseDate}>No expenses yet.</Text>
         ) : (
-          recentExpenses.map((expense) => (
-            <Pressable
-              key={expense.id}
-              style={styles.expenseCard}
-              onPress={() =>
-                navigation.navigate("ExpenseDetails", {
-                  expenseId: expense.id,
-                })
-              }
-              accessibilityRole="button"
-              accessibilityLabel={`View expense: ${expense.expenseName ?? expense.name}`}
-            >
-              <View style={styles.expenseIcon}>
-                <Ionicons
-                  name="receipt-outline"
-                  size={26}
-                  color={colors.primary}
+          recentExpenses.map((expense, index) => {
+            const currentDate = getDateKey(expense.date);
+
+            const previousDate =
+              index > 0 ? getDateKey(recentExpenses[index - 1].date) : null;
+
+            const showDateHeader = index === 0 || currentDate !== previousDate;
+
+            return (
+              <View key={expense.id}>
+                {/* Show date only once for each group */}
+                {showDateHeader && <ExpenseDateHeader date={expense.date} />}
+
+                <ExpenseRow
+                  expense={expense}
+                  onPress={() =>
+                    navigation.navigate("ExpenseDetails", {
+                      expenseId: expense.id,
+                    })
+                  }
                 />
               </View>
-
-              <View style={styles.expenseDetails}>
-                <Text style={styles.expenseName}>
-                  {expense.expenseName ?? expense.name}
-                </Text>
-                <Text style={styles.expenseDate}>{expense.date}</Text>
-              </View>
-
-              <View style={styles.expenseAmounts}>
-                <Text style={styles.expenseAmount}>
-                  {expense.amount.toFixed(2)} {expense.currency}
-                </Text>
-
-                {expense.currency !== "CAD" &&
-                  Number.isFinite(expense.amountCad) && (
-                    <Text style={styles.convertedAmount}>
-                      ≈ {expense.amountCad.toFixed(2)} CAD
-                    </Text>
-                  )}
-              </View>
-            </Pressable>
-          ))
+            );
+          })
         )}
       </ScrollView>
 
@@ -532,7 +521,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 0,
   },
   sectionTitle: {
     flex: 1,
@@ -547,53 +536,10 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "600",
   },
-  expenseCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: ui.expenseBackground,
-    borderRadius: 17,
-    paddingHorizontal: 12,
-    paddingVertical: 15,
-    marginBottom: 12,
-  },
-  expenseIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 14,
-  },
-  expenseDetails: {
-    flex: 1,
-    marginRight: 8,
-  },
-  expenseName: {
-    color: ui.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
   expenseDate: {
     color: ui.muted,
     fontSize: 13,
     marginTop: 4,
-  },
-  expenseAmounts: {
-    alignItems: "flex-end",
-    flexShrink: 1,
-  },
-  expenseAmount: {
-    color: ui.text,
-    fontSize: 16,
-    fontWeight: "700",
-    textAlign: "right",
-  },
-  convertedAmount: {
-    color: ui.muted,
-    fontSize: 13,
-    marginTop: 4,
-    textAlign: "right",
   },
   monthPickerOverlay: {
     flex: 1,

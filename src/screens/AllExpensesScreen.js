@@ -14,6 +14,12 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "../theme";
 
+import ExpenseRow, {
+  ExpenseDateHeader,
+  categoryStyles,
+  getDateKey,
+} from "../ExpenseRow";
+
 const ui = {
   text: colors.primary,
   muted: "#73796B",
@@ -21,95 +27,7 @@ const ui = {
   border: "#DDE3D5",
 };
 
-// Category icons and colours
-const categoryStyles = {
-  Shopping: {
-    icon: "bag-handle-outline",
-    background: "#EDE5F4",
-    color: "#9875B4",
-  },
-  Travel: {
-    icon: "airplane-outline",
-    background: "#E3EAF5",
-    color: "#567DB6",
-  },
-  Entertainment: {
-    icon: "musical-notes-outline",
-    background: "#F3E2E7",
-    color: "#B56F89",
-  },
-  "Food & Drinks": {
-    icon: "restaurant-outline",
-    background: "#F1E9DA",
-    color: "#B48B50",
-  },
-  Hobby: {
-    icon: "game-controller-outline",
-    background: "#E0EBDF",
-    color: "#43836B",
-  },
-  Other: {
-    icon: "ellipsis-horizontal",
-    background: "#E8E9E4",
-    color: "#73796B",
-  },
-};
-
 const categories = Object.keys(categoryStyles);
-
-// Support Firestore Timestamp and string dates
-function getExpenseDate(date) {
-  if (date?.toDate) {
-    return date.toDate();
-  }
-
-  // Avoid UTC timezone conversion for calendar dates
-  if (typeof date === "string") {
-    const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-
-    if (match) {
-      const [, year, month, day] = match;
-
-      return new Date(Number(year), Number(month) - 1, Number(day));
-    }
-  }
-
-  if (!date) {
-    return new Date(NaN);
-  }
-
-  return new Date(date);
-}
-
-// Convert date to YYYY-MM-DD
-function getDateKey(date) {
-  const parsedDate = getExpenseDate(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "";
-  }
-
-  const year = parsedDate.getFullYear();
-  const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
-  const day = String(parsedDate.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-// Format section header date
-function formatExpenseDate(date) {
-  const parsedDate = getExpenseDate(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "Unknown date";
-  }
-
-  return parsedDate.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 // Format month filter label
 function formatMonth(monthKey) {
@@ -181,7 +99,6 @@ function AllExpensesContent({ navigation, expenses = [] }) {
 
   // Convert grouped expenses into SectionList data
   const sections = Object.entries(groupedExpenses).map(([dateKey, data]) => ({
-    title: dateKey === "unknown" ? "Unknown date" : formatExpenseDate(dateKey),
     key: dateKey,
     data,
   }));
@@ -199,73 +116,15 @@ function AllExpensesContent({ navigation, expenses = [] }) {
 
   // Render individual expense
   function renderExpense({ item: expense }) {
-    const expenseName = expense.expenseName ?? expense.name ?? "Expense";
-
-    const location = expense.location ?? expense.store ?? "";
-
-    const categoryStyle =
-      categoryStyles[expense.category] ?? categoryStyles.Other;
-
     return (
-      <Pressable
-        style={({ pressed }) => [styles.expenseCard, pressed && styles.pressed]}
+      <ExpenseRow
+        expense={expense}
         onPress={() =>
           navigation.navigate("ExpenseDetails", {
             expenseId: expense.id,
           })
         }
-        accessibilityRole="button"
-        accessibilityLabel={`View expense: ${expenseName}`}
-      >
-        {/* Category icon */}
-        <View
-          style={[
-            styles.expenseIcon,
-            {
-              backgroundColor: categoryStyle.background,
-            },
-          ]}
-        >
-          <Ionicons
-            name={categoryStyle.icon}
-            size={27}
-            color={categoryStyle.color}
-          />
-        </View>
-
-        {/* Expense information */}
-        <View style={styles.expenseDetails}>
-          <Text style={styles.expenseName} numberOfLines={1}>
-            {expenseName}
-          </Text>
-
-          <Text style={styles.expenseLocation} numberOfLines={1}>
-            {expense.category || "Other"}
-          </Text>
-        </View>
-
-        {/* Expense amount */}
-        <View style={styles.expenseAmounts}>
-          <Text style={styles.expenseAmount}>
-            {expense.currency === "CAD"
-              ? `$${Number(expense.amount).toFixed(2)}`
-              : `${Number(expense.amount).toFixed(2)} ${expense.currency}`}
-          </Text>
-
-          {expense.currency !== "CAD" && Number.isFinite(expense.amountCad) && (
-            <Text style={styles.convertedAmount}>
-              ≈ {expense.amountCad.toFixed(2)} CAD
-            </Text>
-          )}
-        </View>
-
-        <Ionicons
-          name="chevron-forward"
-          size={18}
-          color={ui.muted}
-          style={styles.expenseArrow}
-        />
-      </Pressable>
+      />
     );
   }
 
@@ -379,7 +238,9 @@ function AllExpensesContent({ navigation, expenses = [] }) {
           renderItem={renderExpense}
           keyExtractor={(item) => item.id}
           renderSectionHeader={({ section }) => (
-            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <ExpenseDateHeader
+              date={section.key === "unknown" ? null : section.key}
+            />
           )}
           stickySectionHeadersEnabled={false}
           showsVerticalScrollIndicator={false}
@@ -701,79 +562,8 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 
-  // Date section
-  sectionTitle: {
-    color: ui.muted,
-    fontSize: 15,
-    fontWeight: "600",
-    marginTop: 18,
-    marginBottom: 4,
-  },
-
   listContent: {
     paddingBottom: 24,
-  },
-
-  // Expense row
-  expenseCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: ui.border,
-  },
-
-  expenseIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 14,
-  },
-
-  expenseDetails: {
-    flex: 1,
-    marginRight: 8,
-  },
-
-  expenseName: {
-    color: ui.text,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-
-  expenseLocation: {
-    color: ui.muted,
-    fontSize: 14,
-    marginTop: 5,
-  },
-
-  expenseAmounts: {
-    alignItems: "flex-end",
-    flexShrink: 1,
-  },
-
-  expenseAmount: {
-    color: ui.text,
-    fontSize: 17,
-    fontWeight: "600",
-    textAlign: "right",
-  },
-
-  convertedAmount: {
-    color: ui.muted,
-    fontSize: 12,
-    marginTop: 4,
-    textAlign: "right",
-  },
-
-  expenseArrow: {
-    marginLeft: 10,
-  },
-
-  pressed: {
-    opacity: 0.65,
   },
 
   // Empty state
