@@ -17,6 +17,11 @@ import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { auth, db } from "../firebaseConfig";
 import { colors } from "../theme";
 
+import {
+  loadNotificationPreference,
+  updateNotificationPreference,
+} from "../notificationService";
+
 const muted = "#73796B";
 const cardBackground = "#EAF0DE";
 
@@ -95,7 +100,8 @@ function ProfileContent() {
 
         setMonthlyBudget(data?.monthlyBudget ?? null);
         setDefaultCurrency(data?.defaultCurrency ?? null);
-        setNotificationsEnabled(data?.notificationsEnabled ?? null);
+        setMonthlyBudget(data?.monthlyBudget ?? null);
+        setDefaultCurrency(data?.defaultCurrency ?? null);
 
         setLoading(false);
       },
@@ -108,6 +114,27 @@ function ProfileContent() {
     );
 
     return unsubscribe;
+  }, [userId]);
+
+  // Load notification preference from AsyncStorage
+  useEffect(() => {
+    let active = true;
+
+    if (!userId) return;
+
+    loadNotificationPreference(userId)
+      .then((enabled) => {
+        if (active) {
+          setNotificationsEnabled(enabled);
+        }
+      })
+      .catch((error) => {
+        console.error("Notification loading error:", error);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [userId]);
 
   // Update user preferences in Firestore
@@ -126,6 +153,33 @@ function ProfileContent() {
       console.error("Preference update error:", error);
 
       Alert.alert("Unable to save", "Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Update notification preference locally
+  async function handleUpdateNotifications(enabled) {
+    if (!userId || saving) return;
+
+    setSaving(true);
+
+    try {
+      const actualEnabled = await updateNotificationPreference(userId, enabled);
+
+      setNotificationsEnabled(actualEnabled);
+      setActiveModal(null);
+
+      if (enabled && !actualEnabled) {
+        Alert.alert(
+          "Notifications Disabled",
+          "Please allow notifications in your device settings.",
+        );
+      }
+    } catch (error) {
+      console.error("Notification update error:", error);
+
+      Alert.alert("Unable to update notifications", "Please try again.");
     } finally {
       setSaving(false);
     }
@@ -474,9 +528,7 @@ function ProfileContent() {
                     key={String(option)}
                     style={styles.modalOption}
                     disabled={saving}
-                    onPress={() =>
-                      updatePreference("notificationsEnabled", option)
-                    }
+                    onPress={() => handleUpdateNotifications(option)}
                   >
                     <Text style={styles.optionText}>
                       {option ? "On" : "Off"}
