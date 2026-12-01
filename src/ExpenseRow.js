@@ -1,5 +1,5 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, Text, View, Image, Modal } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "./theme";
 
@@ -101,71 +101,148 @@ export function ExpenseDateHeader({ date }) {
   return <Text style={styles.dateHeader}>{formatExpenseDate(date)}</Text>;
 }
 
-// Reusable expense row
-export default function ExpenseRow({ expense, onPress }) {
+export default function ExpenseRow({ expense, onPress, showReceipt = false }) {
+  const [receiptVisible, setReceiptVisible] = useState(false);
+  const [failedUri, setFailedUri] = useState(null);
+
   const expenseName = expense.expenseName ?? expense.name ?? "Expense";
 
   const category = expense.category || "Other";
 
   const categoryStyle = categoryStyles[category] ?? categoryStyles.Other;
 
+  const hasReceipt =
+    showReceipt &&
+    Boolean(expense.receiptUri) &&
+    failedUri !== expense.receiptUri;
+
   return (
-    <Pressable
-      style={({ pressed }) => [styles.expenseCard, pressed && styles.pressed]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`View expense: ${expenseName}`}
-    >
-      {/* Category icon */}
-      <View
-        style={[
-          styles.expenseIcon,
-          {
-            backgroundColor: categoryStyle.background,
-          },
-        ]}
+    <View style={styles.expenseContainer}>
+      {/* Expense information */}
+      <Pressable
+        style={({ pressed }) => [styles.expenseCard, pressed && styles.pressed]}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`View expense: ${expenseName}`}
       >
-        <Ionicons
-          name={categoryStyle.icon}
-          size={27}
-          color={categoryStyle.color}
-        />
-      </View>
+        {/* Category icon */}
+        <View
+          style={[
+            styles.expenseIcon,
+            {
+              backgroundColor: categoryStyle.background,
+            },
+          ]}
+        >
+          <Ionicons
+            name={categoryStyle.icon}
+            size={27}
+            color={categoryStyle.color}
+          />
+        </View>
 
-      {/* Expense name and category */}
-      <View style={styles.expenseDetails}>
-        <Text style={styles.expenseName} numberOfLines={1}>
-          {expenseName}
-        </Text>
-
-        <Text style={styles.expenseCategory} numberOfLines={1}>
-          {category}
-        </Text>
-      </View>
-
-      {/* Expense amount */}
-      <View style={styles.expenseAmounts}>
-        <Text style={styles.expenseAmount}>
-          {expense.currency === "CAD"
-            ? `$${Number(expense.amount).toFixed(2)}`
-            : `${Number(expense.amount).toFixed(2)} ${expense.currency}`}
-        </Text>
-
-        {expense.currency !== "CAD" && Number.isFinite(expense.amountCad) && (
-          <Text style={styles.convertedAmount}>
-            ≈ {expense.amountCad.toFixed(2)} CAD
+        {/* Expense name and category */}
+        <View style={styles.expenseDetails}>
+          <Text style={styles.expenseName} numberOfLines={1}>
+            {expenseName}
           </Text>
-        )}
-      </View>
 
-      {/* Navigation arrow */}
-      <Ionicons
-        name="chevron-forward"
-        size={18}
-        color={ui.muted}
-        style={styles.expenseArrow}
-      />
-    </Pressable>
+          <Text style={styles.expenseCategory} numberOfLines={1}>
+            {category}
+          </Text>
+        </View>
+
+        {/* Expense amount */}
+        <View style={styles.expenseAmounts}>
+          <Text style={styles.expenseAmount}>
+            {expense.currency === "CAD"
+              ? `$${Number(expense.amount).toFixed(2)}`
+              : `${Number(expense.amount).toFixed(2)} ${expense.currency}`}
+          </Text>
+
+          {expense.currency !== "CAD" && Number.isFinite(expense.amountCad) && (
+            <Text style={styles.convertedAmount}>
+              ≈ {expense.amountCad.toFixed(2)} CAD
+            </Text>
+          )}
+        </View>
+
+        <Ionicons
+          name="chevron-forward"
+          size={18}
+          color={ui.muted}
+          style={styles.expenseArrow}
+        />
+      </Pressable>
+
+      {/* Receipt thumbnail */}
+      {hasReceipt && (
+        <Pressable
+          style={styles.receiptRow}
+          onPress={() => setReceiptVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="View receipt photo"
+        >
+          <Image
+            source={{ uri: expense.receiptUri }}
+            style={styles.receiptThumbnail}
+            resizeMode="cover"
+            onError={() => setFailedUri(expense.receiptUri)}
+          />
+
+          <View style={styles.receiptInfo}>
+            <Text style={styles.receiptTitle}>View receipt</Text>
+
+            <Text style={styles.receiptSubtitle}>Tap to enlarge</Text>
+          </View>
+
+          <Ionicons name="expand-outline" size={20} color={ui.muted} />
+        </Pressable>
+      )}
+
+      {/* Full-size receipt preview */}
+      <Modal
+        visible={receiptVisible && hasReceipt}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReceiptVisible(false)}
+      >
+        <View style={styles.receiptOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFillObject}
+            onPress={() => setReceiptVisible(false)}
+            accessibilityLabel="Close receipt preview"
+          />
+
+          <View style={styles.receiptModal}>
+            <View style={styles.receiptModalHeader}>
+              <Text style={styles.receiptModalTitle}>Receipt</Text>
+
+              <Pressable
+                onPress={() => setReceiptVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                hitSlop={10}
+              >
+                <Ionicons name="close" size={28} color={colors.white} />
+              </Pressable>
+            </View>
+
+            <Image
+              source={{ uri: expense.receiptUri }}
+              style={styles.fullReceiptImage}
+              resizeMode="contain"
+            />
+
+            <Text style={styles.receiptModalName}>{expenseName}</Text>
+
+            <Text style={styles.receiptModalDate}>
+              {formatExpenseDate(expense.date)}
+            </Text>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
@@ -178,12 +255,15 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
 
+  expenseContainer: {
+    borderBottomWidth: 1,
+    borderBottomColor: ui.border,
+  },
+
   expenseCard: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: ui.border,
   },
 
   expenseIcon: {
@@ -237,5 +317,83 @@ const styles = StyleSheet.create({
 
   pressed: {
     opacity: 0.65,
+  },
+
+  receiptRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginLeft: 66,
+    marginBottom: 18,
+    gap: 12,
+  },
+
+  receiptThumbnail: {
+    width: 72,
+    height: 88,
+    borderRadius: 10,
+    backgroundColor: "#EAE8E1",
+  },
+
+  receiptInfo: {
+    flex: 1,
+  },
+
+  receiptTitle: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+
+  receiptSubtitle: {
+    color: ui.muted,
+    fontSize: 12,
+    marginTop: 4,
+  },
+
+  receiptOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.85)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+
+  receiptModal: {
+    width: "100%",
+    maxWidth: 540,
+  },
+
+  receiptModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+
+  receiptModalTitle: {
+    color: colors.white,
+    fontSize: 22,
+    fontWeight: "700",
+  },
+
+  fullReceiptImage: {
+    width: "100%",
+    height: 420,
+    borderRadius: 12,
+  },
+
+  receiptModalName: {
+    color: colors.white,
+    fontSize: 18,
+    fontWeight: "600",
+    textAlign: "center",
+    marginTop: 20,
+  },
+
+  receiptModalDate: {
+    color: "#CCCCCC",
+    fontSize: 14,
+    textAlign: "center",
+    marginTop: 6,
   },
 });

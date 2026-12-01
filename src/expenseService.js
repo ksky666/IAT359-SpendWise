@@ -29,6 +29,10 @@ export async function createExpense(expense) {
     currency: expense.currency,
     date: expense.date,
     note: expense.note ?? "",
+
+    // Save receipt photo URI
+    receiptUri: expense.receiptUri ?? null,
+
     amountCad:
       expense.amountCad ?? (expense.currency === "CAD" ? expense.amount : null),
     exchangeRate: expense.exchangeRate ?? null,
@@ -82,6 +86,10 @@ export async function updateExpense(expenseId, expense) {
     currency: expense.currency,
     date: expense.date,
     note: expense.note ?? "",
+
+    // Update receipt photo URI
+    receiptUri: expense.receiptUri ?? null,
+
     amountCad:
       expense.amountCad ?? (expense.currency === "CAD" ? expense.amount : null),
     exchangeRate: expense.exchangeRate ?? null,

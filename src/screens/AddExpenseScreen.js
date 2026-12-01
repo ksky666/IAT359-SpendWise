@@ -17,6 +17,8 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
+import { File, Directory, Paths } from "expo-file-system";
+import { auth } from "../firebaseConfig";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { colors } from "../theme";
 
@@ -268,6 +270,12 @@ function AddExpenseContent({ onSave, initialExpense }) {
         return;
       }
 
+      // NEW: Save receipt photo permanently
+      const savedReceiptUri = saveReceiptLocally(
+        receiptUri,
+        auth.currentUser?.uid,
+      );
+
       const expense = {
         name: itemName.trim(),
         store: store.trim(),
@@ -276,7 +284,7 @@ function AddExpenseContent({ onSave, initialExpense }) {
         currency,
         date: expenseDate,
         note: note.trim(),
-        receiptUri,
+        receiptUri: savedReceiptUri, // NEW
         ...conversion,
       };
 
@@ -691,6 +699,43 @@ function AddExpenseContent({ onSave, initialExpense }) {
       </Modal>
     </SafeAreaView>
   );
+}
+
+function saveReceiptLocally(receiptUri, userId) {
+  if (!receiptUri) return null;
+
+  if (!userId) {
+    throw new Error("User ID is required");
+  }
+
+  const receiptDirectory = new Directory(Paths.document, "receipts", userId);
+
+  receiptDirectory.create({
+    idempotent: true,
+    intermediates: true,
+  });
+
+  const sourceFile = new File(receiptUri);
+
+  if (!sourceFile.exists) {
+    throw new Error("Receipt image not found");
+  }
+
+  // Avoid copying a receipt that is already saved.
+  if (sourceFile.uri.startsWith(receiptDirectory.uri + "/")) {
+    return sourceFile.uri;
+  }
+
+  const extension = sourceFile.extension || ".jpg";
+
+  const destinationFile = new File(
+    receiptDirectory,
+    `receipt_${Date.now()}${extension}`,
+  );
+
+  sourceFile.copy(destinationFile);
+
+  return destinationFile.uri;
 }
 
 export default function AddExpenseScreen(props) {
