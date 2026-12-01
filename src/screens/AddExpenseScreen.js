@@ -20,6 +20,8 @@ import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { colors } from "../theme";
 
+import { categoryStyles } from "../ExpenseRow";
+
 const categories = [
   { name: "Shopping", icon: "bag-handle-outline" },
   { name: "Travel", icon: "airplane-outline" },
@@ -427,33 +429,48 @@ function AddExpenseContent({ onSave, initialExpense }) {
             {categories.map((item) => {
               const selected = category === item.name;
 
+              const categoryStyle =
+                categoryStyles[item.name] ?? categoryStyles.Other;
+
               return (
                 <Pressable
                   key={item.name}
-                  onPress={() => setCategory(item.name)}
+                  onPress={() =>
+                    setCategory((prev) => (prev === item.name ? "" : item.name))
+                  }
                   style={({ pressed }) => [
                     styles.categoryCard,
-                    selected && styles.selectedCategory,
+                    {
+                      backgroundColor: categoryStyle.background,
+                      borderColor: selected
+                        ? categoryStyle.color
+                        : "transparent",
+                    },
                     pressed && styles.pressed,
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={item.name}
                   accessibilityState={{ selected }}
                 >
+                  {/* Selected indicator */}
+                  {selected && (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={18}
+                      color={categoryStyle.color}
+                      style={styles.categoryCheckmark}
+                    />
+                  )}
+
+                  {/* Category icon */}
                   <Ionicons
-                    name={item.icon}
+                    name={categoryStyle.icon}
                     size={30}
-                    color={selected ? colors.white : colors.primary}
+                    color={categoryStyle.color}
                   />
 
-                  <Text
-                    style={[
-                      styles.categoryText,
-                      selected && styles.selectedCategoryText,
-                    ]}
-                  >
-                    {item.name}
-                  </Text>
+                  {/* Category name */}
+                  <Text style={styles.categoryText}>{item.name}</Text>
                 </Pressable>
               );
             })}
@@ -832,18 +849,14 @@ const styles = StyleSheet.create({
     width: "30%",
     flexGrow: 1,
     minHeight: 92,
-    borderRadius: 17,
+    borderRadius: 15,
     paddingHorizontal: 4,
     paddingVertical: 14,
-    backgroundColor: fieldBackground,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
     borderColor: "transparent",
-  },
-  selectedCategory: {
-    backgroundColor: colors.secondary,
-    borderColor: colors.sage,
+    position: "relative",
   },
   categoryText: {
     color: colors.primary,
@@ -852,8 +865,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 9,
   },
-  selectedCategoryText: {
-    color: colors.white,
+  categoryCheckmark: {
+    position: "absolute",
+    top: 7,
+    right: 7,
   },
   amountRow: {
     flexDirection: "row",
