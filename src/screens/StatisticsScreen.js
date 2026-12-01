@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, Pressable, Modal } from "react-native";
 
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
+import { getDateKey } from "../ExpenseRow";
+
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "../theme";
 
@@ -200,9 +202,7 @@ function StatisticsContent({ expenses = [] }) {
   // Filter expenses and calculate category totals.
   const { categoryData, totalExpenses } = useMemo(() => {
     const monthlyExpenses = expenses.filter(
-      (expense) =>
-        typeof expense.date === "string" &&
-        expense.date.slice(0, 7) === monthKey,
+      (expense) => getDateKey(expense.date).slice(0, 7) === monthKey,
     );
 
     const categoryTotals = {};

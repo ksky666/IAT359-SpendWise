@@ -223,7 +223,7 @@ function HomeContent({ navigation, expenses = [] }) {
               <Text style={styles.cardLabel}>Monthly Budget</Text>
 
               <Text style={styles.budgetAmount}>
-                ${monthlyBudget.toFixed(0)}
+                ${monthlyBudget.toFixed(2)}
                 <Text style={styles.budgetCurrency}> CAD</Text>
               </Text>
             </View>
@@ -237,11 +237,11 @@ function HomeContent({ navigation, expenses = [] }) {
 
           <View style={styles.budgetRow}>
             <Text style={styles.budgetCaption}>
-              ${totalSpent.toFixed(0)} spent
+              ${totalSpent.toFixed(2)} spent
             </Text>
 
             <Text style={styles.budgetCaption}>
-              ${Math.abs(remaining).toFixed(0)}{" "}
+              ${Math.abs(remaining).toFixed(2)}{" "}
               {remaining < 0 ? "over" : "left"}
             </Text>
           </View>
