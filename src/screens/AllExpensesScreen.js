@@ -119,6 +119,7 @@ function AllExpensesContent({ navigation, expenses = [] }) {
     return (
       <ExpenseRow
         expense={expense}
+        showReceipt={true}
         onPress={() =>
           navigation.navigate("ExpenseDetails", {
             expenseId: expense.id,
