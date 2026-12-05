@@ -86,18 +86,32 @@ export function getDateKey(date) {
 }
 
 // Format date section header
-export function formatExpenseDate(date) {
-  const parsedDate = getExpenseDate(date);
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
-  if (Number.isNaN(parsedDate.getTime())) {
+// Format date section header
+export function formatExpenseDate(date) {
+  const dateKey = getDateKey(date);
+
+  if (!dateKey) {
     return "Unknown date";
   }
 
-  return parsedDate.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+  const [year, month, day] = dateKey.split("-").map(Number);
+
+  return `${MONTH_NAMES[month - 1]} ${day}, ${year}`;
 }
 
 // Shared date section title

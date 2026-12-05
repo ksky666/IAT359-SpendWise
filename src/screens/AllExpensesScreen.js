@@ -32,13 +32,25 @@ function createUI(colors, isDark) {
 const categories = Object.keys(categoryStyles);
 
 // Format month filter label
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 function formatMonth(monthKey) {
   const [year, month] = monthKey.split("-").map(Number);
 
-  return new Date(year, month - 1, 1).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+  return `${MONTH_NAMES[month - 1]} ${year}`;
 }
 
 function AllExpensesContent({ navigation, expenses = [] }) {
