@@ -5,6 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "../ThemeContext";
+import { useCurrency } from "../CurrencyContext";
 
 import { getDateKey } from "../ExpenseRow";
 
@@ -172,6 +173,15 @@ function createBubbles(categoryData, width, height) {
 
 function StatisticsContent({ expenses = [] }) {
   const { colors, isDark } = useTheme();
+  const {
+    defaultCurrency,
+    convertFromCad,
+    formatFromCad,
+    currencyLoading,
+    currencyError,
+  } = useCurrency();
+
+  const currencyReady = !currencyLoading && !currencyError;
   const styles = createStyles(colors, isDark);
 
   // Measure the available chart area.
@@ -309,12 +319,18 @@ function StatisticsContent({ expenses = [] }) {
               numberOfLines={1}
               adjustsFontSizeToFit
             >
-              ${totalExpenses.toFixed(2)}
+              {currencyReady
+                ? convertFromCad(totalExpenses).toFixed(2)
+                : currencyLoading
+                  ? "Loading..."
+                  : "Unavailable"}
             </Text>
 
             <Text style={styles.totalLabel}>Total Expenses</Text>
 
-            <Text style={styles.currencyLabel}>CAD</Text>
+            <Text style={styles.currencyLabel}>
+              {currencyReady ? defaultCurrency : ""}
+            </Text>
           </View>
         </View>
 
@@ -351,7 +367,10 @@ function StatisticsContent({ expenses = [] }) {
                 key={bubble.category}
                 accessible
                 accessibilityLabel={
-                  `${bubble.category}, ` + `${bubble.amount.toFixed(2)} CAD`
+                  `${bubble.category}, ` +
+                  (currencyReady
+                    ? formatFromCad(bubble.amount)
+                    : "Amount unavailable")
                 }
                 style={[
                   styles.bubble,
@@ -390,7 +409,9 @@ function StatisticsContent({ expenses = [] }) {
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
-                  ${bubble.amount.toFixed(2)}
+                  {currencyReady
+                    ? convertFromCad(bubble.amount).toFixed(2)
+                    : "—"}
                 </Text>
               </View>
             ))}

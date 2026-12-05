@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View, Image, Modal } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "./ThemeContext";
+import { useCurrency } from "./CurrencyContext";
 
 // Theme-based UI colors
 function createUI(colors, isDark) {
@@ -124,6 +125,19 @@ export function ExpenseDateHeader({ date }) {
 
 export default function ExpenseRow({ expense, onPress, showReceipt = false }) {
   const { colors, isDark } = useTheme();
+
+  const { defaultCurrency, formatFromCad, currencyLoading, currencyError } =
+    useCurrency();
+
+  const amountCad =
+    expense.currency === "CAD" ? expense.amount : expense.amountCad;
+
+  const showConvertedAmount =
+    !currencyLoading &&
+    !currencyError &&
+    expense.currency !== defaultCurrency &&
+    Number.isFinite(amountCad);
+
   const ui = createUI(colors, isDark);
   const styles = createStyles(colors, isDark);
 
@@ -185,9 +199,9 @@ export default function ExpenseRow({ expense, onPress, showReceipt = false }) {
               : `${Number(expense.amount).toFixed(2)} ${expense.currency}`}
           </Text>
 
-          {expense.currency !== "CAD" && Number.isFinite(expense.amountCad) && (
+          {showConvertedAmount && (
             <Text style={styles.convertedAmount}>
-              ≈ {expense.amountCad.toFixed(2)} CAD
+              ≈ {formatFromCad(amountCad)}
             </Text>
           )}
         </View>

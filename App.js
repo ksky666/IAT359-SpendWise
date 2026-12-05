@@ -8,6 +8,7 @@ import {
   DarkTheme,
 } from "@react-navigation/native";
 import { ThemeProvider, useTheme } from "./src/ThemeContext";
+import { CurrencyProvider } from "./src/CurrencyContext";
 import { StatusBar } from "expo-status-bar";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
@@ -127,7 +128,9 @@ function AuthStackScreen() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AppContent />
+      <CurrencyProvider>
+        <AppContent />
+      </CurrencyProvider>
     </ThemeProvider>
   );
 }

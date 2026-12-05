@@ -11,8 +11,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "../ThemeContext";
-
 import { formatExpenseDate } from "../ExpenseRow";
+import { useCurrency } from "../CurrencyContext";
 
 function DetailRow({ label, value }) {
   const { colors, isDark } = useTheme();
@@ -35,10 +35,10 @@ export default function ExpenseDetailsScreen({
   const { colors, isDark } = useTheme();
   const styles = createStyles(colors, isDark);
 
-  // const expenseId = route.params?.expenseId;
-  // const expense = expenses.find((item) => item.id === expenseId);
+  const { defaultCurrency, formatFromCad, currencyLoading, currencyError } =
+    useCurrency();
 
-  // placeholder button for temporary preview
+  // Placeholder button for temporary preview
   const expenseId = route.params?.expenseId;
   const isPreview = __DEV__ && route.params?.preview === true;
 
@@ -53,6 +53,18 @@ export default function ExpenseDetailsScreen({
         note: "Iced latte",
       }
     : expenses.find((item) => item.id === expenseId);
+
+  // Get the expense amount in CAD
+  const amountCad =
+    expense?.currency === "CAD" ? expense.amount : expense?.amountCad;
+
+  // Show converted amount in the user's default currency
+  const showConvertedAmount =
+    Boolean(expense) &&
+    !currencyLoading &&
+    !currencyError &&
+    expense.currency !== defaultCurrency &&
+    Number.isFinite(amountCad);
 
   function confirmDelete() {
     Alert.alert("Delete expense?", `Delete "${expense.name}"?`, [
@@ -146,13 +158,12 @@ export default function ExpenseDetailsScreen({
                 value={`${expense.amount.toFixed(2)} ${expense.currency}`}
               />
 
-              {expense.currency !== "CAD" &&
-                Number.isFinite(expense.amountCad) && (
-                  <DetailRow
-                    label="In CAD"
-                    value={`≈ ${expense.amountCad.toFixed(2)} CAD`}
-                  />
-                )}
+              {showConvertedAmount && (
+                <DetailRow
+                  label={`In ${defaultCurrency}`}
+                  value={`≈ ${formatFromCad(amountCad)}`}
+                />
+              )}
 
               <DetailRow label="Date" value={formatExpenseDate(expense.date)} />
 

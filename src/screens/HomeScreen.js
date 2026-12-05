@@ -14,6 +14,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "../ThemeContext";
+import { useCurrency } from "../CurrencyContext";
 
 import ExpenseRow, { ExpenseDateHeader, getDateKey } from "../ExpenseRow";
 
@@ -102,6 +103,13 @@ function CircularProgress({ percentage }) {
 
 function HomeContent({ navigation, expenses = [] }) {
   const { colors, isDark } = useTheme();
+  const {
+    defaultCurrency,
+    convertFromCad,
+    formatFromCad,
+    currencyLoading,
+    currencyError,
+  } = useCurrency();
   const styles = createStyles(colors, isDark);
 
   const [selectedMonth, setSelectedMonth] = useState(() => {
@@ -172,6 +180,14 @@ function HomeContent({ navigation, expenses = [] }) {
     }, 0) / 100;
 
   const remaining = monthlyBudget - totalSpent;
+  const currencyReady = !currencyLoading && !currencyError;
+
+  function displayAmount(amount) {
+    if (currencyLoading) return "Loading...";
+    if (currencyError) return "Unavailable";
+
+    return formatFromCad(amount);
+  }
 
   const spendingPercentage =
     monthlyBudget > 0 ? (totalSpent / monthlyBudget) * 100 : 0;
@@ -235,8 +251,15 @@ function HomeContent({ navigation, expenses = [] }) {
               <Text style={styles.cardLabel}>Monthly Budget</Text>
 
               <Text style={styles.budgetAmount}>
-                ${monthlyBudget.toFixed(2)}
-                <Text style={styles.budgetCurrency}> CAD</Text>
+                {currencyReady
+                  ? convertFromCad(monthlyBudget).toFixed(2)
+                  : currencyLoading
+                    ? "Loading..."
+                    : "Unavailable"}
+
+                {currencyReady && (
+                  <Text style={styles.budgetCurrency}> {defaultCurrency}</Text>
+                )}
               </Text>
             </View>
 
@@ -249,11 +272,11 @@ function HomeContent({ navigation, expenses = [] }) {
 
           <View style={styles.budgetRow}>
             <Text style={styles.budgetCaption}>
-              ${totalSpent.toFixed(2)} spent
+              {displayAmount(totalSpent)} spent
             </Text>
 
             <Text style={styles.budgetCaption}>
-              ${Math.abs(remaining).toFixed(2)}{" "}
+              {displayAmount(Math.abs(remaining))}{" "}
               {remaining < 0 ? "over" : "left"}
             </Text>
           </View>

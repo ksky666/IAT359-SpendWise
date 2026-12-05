@@ -17,6 +17,7 @@ import { signOut, updateProfile } from "firebase/auth";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { auth, db } from "../firebaseConfig";
 import { useTheme } from "../ThemeContext";
+import { useCurrency } from "../CurrencyContext";
 
 import {
   loadNotificationPreference,
@@ -74,6 +75,16 @@ function SettingsRow({
 
 function ProfileContent() {
   const { colors, isDark, changeTheme } = useTheme();
+  const {
+    defaultCurrency: displayCurrency,
+    convertFromCad,
+    convertToCad,
+    formatFromCad,
+    currencyLoading,
+    currencyError,
+  } = useCurrency();
+
+  const [budgetCurrency, setBudgetCurrency] = useState("CAD");
   const styles = createStyles(colors, isDark);
   const muted = isDark ? "#AAB8AC" : "#73796B";
 
@@ -221,6 +232,7 @@ function ProfileContent() {
   }
 
   // Update monthly budget
+  // Update monthly budget
   async function handleSaveBudget() {
     const normalized = budgetInput.trim().replace(",", ".");
     const value = Number(normalized);
@@ -234,7 +246,43 @@ function ProfileContent() {
       return;
     }
 
-    await updatePreference("monthlyBudget", value);
+    if (
+      currencyLoading ||
+      currencyError ||
+      displayCurrency !== defaultCurrency ||
+      budgetCurrency !== displayCurrency
+    ) {
+      Alert.alert(
+        "Currency unavailable",
+        "Please reopen the budget settings and try again.",
+      );
+      return;
+    }
+
+    if (!userId || saving) return;
+
+    setSaving(true);
+
+    try {
+      const monthlyBudgetCad = convertToCad(value);
+
+      if (!Number.isFinite(monthlyBudgetCad)) {
+        throw new Error("Invalid converted budget");
+      }
+
+      await updateDoc(doc(db, "users", userId), {
+        monthlyBudget: Number(monthlyBudgetCad.toFixed(2)),
+        budgetBaseCurrency: "CAD",
+      });
+
+      setActiveModal(null);
+    } catch (error) {
+      console.error("Budget update error:", error);
+
+      Alert.alert("Unable to save budget", "Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   // Update display name
@@ -449,13 +497,27 @@ function ProfileContent() {
                 icon="wallet-outline"
                 label="Monthly Budget"
                 value={
-                  monthlyBudget !== null
-                    ? `$${Number(monthlyBudget).toFixed(2)} CAD`
-                    : "Not set"
+                  currencyLoading
+                    ? "Loading..."
+                    : currencyError || displayCurrency !== defaultCurrency
+                      ? "Unavailable"
+                      : monthlyBudget !== null
+                        ? formatFromCad(monthlyBudget)
+                        : "Not set"
+                }
+                disabled={
+                  saving ||
+                  currencyLoading ||
+                  Boolean(currencyError) ||
+                  displayCurrency !== defaultCurrency
                 }
                 onPress={() => {
+                  const convertedBudget = convertFromCad(monthlyBudget);
+
+                  setBudgetCurrency(displayCurrency);
+
                   setBudgetInput(
-                    monthlyBudget !== null ? String(monthlyBudget) : "",
+                    convertedBudget !== null ? convertedBudget.toFixed(2) : "",
                   );
 
                   setActiveModal("budget");
@@ -627,7 +689,7 @@ function ProfileContent() {
                   Set your monthly spending limit.
                 </Text>
 
-                <Text style={styles.inputLabel}>Budget (CAD)</Text>
+                <Text style={styles.inputLabel}>Budget ({budgetCurrency})</Text>
 
                 <TextInput
                   style={styles.input}
@@ -663,9 +725,9 @@ function ProfileContent() {
                     key={currency}
                     style={styles.modalOption}
                     disabled={saving}
-                    onPress={() =>
-                      updatePreference("defaultCurrency", currency)
-                    }
+                    onPress={async () => {
+                      await updatePreference("defaultCurrency", currency);
+                    }}
                   >
                     <Text style={styles.optionText}>{currency}</Text>
 
