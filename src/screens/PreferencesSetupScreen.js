@@ -568,7 +568,7 @@ export default function PreferencesSetupScreen({ onComplete }) {
                 </Text>
 
                 <View style={styles.budgetRow}>
-                  <Text style={styles.budgetCurrency}>CAD</Text>
+                  <Text style={styles.budgetCurrency}>{currency}</Text>
 
                   <TextInput
                     style={styles.budgetInput}
